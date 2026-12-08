@@ -11,7 +11,7 @@ const {
   catalogueTitleMatchCount,
 } = loadTsModule("src/data/hybrid-search.ts");
 const { searchMatchTier } = loadTsModule("src/data/search-rank.ts");
-const { searchCardLabel } = loadTsModule("src/data/search-card-label.ts");
+const { searchCardLabel, searchCardAccessibleName } = loadTsModule("src/data/search-card-label.ts");
 const {
   buildIgdbSearchBody,
   buildIgdbExactNameSearchBody,
@@ -150,6 +150,33 @@ test("searchCardLabel appends year when titles collide", () => {
   ];
   assert.equal(searchCardLabel(games[0], games), "Syndicate (1993)");
   assert.equal(searchCardLabel(games[1], games), "Syndicate (2012)");
+});
+
+test("searchCardAccessibleName appends each Xbox feature once after the label", () => {
+  const game = {
+    id: "1",
+    title: "Forza Horizon 5",
+    xboxSeriesFeatures: ["play-anywhere", "cloud-gaming"],
+  };
+  assert.equal(
+    searchCardAccessibleName(game, "Forza Horizon 5"),
+    "Forza Horizon 5, Xbox Play Anywhere, Xbox Cloud Gaming",
+  );
+});
+
+test("searchCardAccessibleName dedupes repeated features and keeps year-suffixed labels", () => {
+  const dup = { id: "2", title: "Halo", xboxSeriesFeatures: ["play-anywhere", "play-anywhere"] };
+  assert.equal(searchCardAccessibleName(dup, "Halo"), "Halo, Xbox Play Anywhere");
+  const cloudOnly = { id: "3", title: "Syndicate", releaseYear: 1993, xboxSeriesFeatures: ["cloud-gaming"] };
+  assert.equal(searchCardAccessibleName(cloudOnly, "Syndicate (1993)"), "Syndicate (1993), Xbox Cloud Gaming");
+});
+
+test("searchCardAccessibleName returns the plain label when no Xbox features", () => {
+  assert.equal(searchCardAccessibleName({ id: "4", title: "Syndicate" }, "Syndicate"), "Syndicate");
+  assert.equal(
+    searchCardAccessibleName({ id: "5", title: "Syndicate", xboxSeriesFeatures: [] }, "Syndicate"),
+    "Syndicate",
+  );
 });
 
 test("shouldQueryIgdbLiveSearch skips IGDB when many exact title matches", () => {

@@ -102,7 +102,7 @@ export default function GameCard({ game, personalRating, progress, size = "md" }
         <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
 
         {game.xboxSeriesFeatures && game.xboxSeriesFeatures.length > 0 ? (
-          <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} compact={size !== "lg"} />
+          <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} />
         ) : null}
 
         {game.cloudServices && game.cloudServices.length > 0 ? (

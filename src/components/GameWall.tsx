@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRovingCards } from "@/components/use-roving-cards";
 import { GENRE_SORT_OPTIONS, parseGenreSort, type GenreSort } from "@/data/browse";
 import type { CatalogueCard } from "@/data/catalogue-card";
-import { searchCardLabel } from "@/data/search-card-label";
+import { searchCardAccessibleName, searchCardLabel } from "@/data/search-card-label";
 import { GameCoverPlaceholder } from "./cover-placeholder";
 import { PlatformIcon } from "./platform-icons";
 import CloudStreamingBadge from "./CloudStreamingBadge";
@@ -124,7 +124,7 @@ function SearchCoverCard({ game, label }: { game: CatalogueCard; label: string }
         prefetch={false}
         data-roving-card=""
         data-card-id={game.id}
-        aria-label={label}
+        aria-label={searchCardAccessibleName(game, label)}
         onMouseDown={(event) => {
           if (event.button === 0) event.preventDefault();
         }}
@@ -139,7 +139,7 @@ function SearchCoverCard({ game, label }: { game: CatalogueCard; label: string }
             <span className="absolute inset-0 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black" aria-hidden="true" />
           )}
           {game.xboxSeriesFeatures && game.xboxSeriesFeatures.length > 0 ? (
-            <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} compact />
+            <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} />
           ) : null}
           {game.cloudServices && game.cloudServices.length > 0 ? (
             <CloudStreamingBadge services={game.cloudServices} />
@@ -267,7 +267,7 @@ function CoverGrid({
               <Link
                 href={`/game/${game.id}`}
                 className="group block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                aria-label={label}
+                aria-label={searchCardAccessibleName(game, label)}
               >
                 <span className="relative block aspect-[3/4] overflow-hidden rounded-md bg-card shadow-md ring-1 ring-black/10 transition group-hover:ring-accent/60">
                   {!game.cover?.url ? (
@@ -278,7 +278,7 @@ function CoverGrid({
                     <span className="absolute inset-0 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black" aria-hidden="true" />
                   )}
                   {game.xboxSeriesFeatures && game.xboxSeriesFeatures.length > 0 ? (
-                    <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} compact />
+                    <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} />
                   ) : null}
                   {game.cloudServices && game.cloudServices.length > 0 ? (
                     <CloudStreamingBadge services={game.cloudServices} />
