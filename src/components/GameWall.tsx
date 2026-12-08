@@ -12,6 +12,7 @@ import { GameCoverPlaceholder } from "./cover-placeholder";
 import { PlatformIcon } from "./platform-icons";
 import CloudStreamingBadge from "./CloudStreamingBadge";
 import XboxSeriesFeatureBadges from "./XboxSeriesFeatureBadges";
+import { showGenericCloudBadge } from "@/data/card-cloud";
 
 const PAGE_SIZE = 48;
 /** Title block plus the grid's vertical gap, added under each cover. */
@@ -141,7 +142,7 @@ function SearchCoverCard({ game, label }: { game: CatalogueCard; label: string }
           {game.xboxSeriesFeatures && game.xboxSeriesFeatures.length > 0 ? (
             <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} />
           ) : null}
-          {game.cloudServices && game.cloudServices.length > 0 ? (
+          {game.cloudServices && showGenericCloudBadge(game) ? (
             <CloudStreamingBadge services={game.cloudServices} />
           ) : null}
           {game.cover?.url && (
@@ -280,7 +281,7 @@ function CoverGrid({
                   {game.xboxSeriesFeatures && game.xboxSeriesFeatures.length > 0 ? (
                     <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} />
                   ) : null}
-                  {game.cloudServices && game.cloudServices.length > 0 ? (
+                  {game.cloudServices && showGenericCloudBadge(game) ? (
                     <CloudStreamingBadge services={game.cloudServices} />
                   ) : null}
                   {game.cover?.url && (

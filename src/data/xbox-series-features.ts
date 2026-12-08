@@ -53,5 +53,7 @@ export function xboxSeriesFeatureStatus(
 
 export function hasKnownXboxSeriesFeature(status: XboxSeriesFeatureStatus | null): boolean {
   if (!status) return false;
-  return status.playAnywhere !== "unknown" || status.cloudGaming !== "unknown";
+  // Must match the rows XboxSeriesFeatures renders: a supported Cloud Gaming
+  // row is covered by the game page's Cloud streaming section instead.
+  return status.playAnywhere !== "unknown" || status.cloudGaming === "unsupported";
 }

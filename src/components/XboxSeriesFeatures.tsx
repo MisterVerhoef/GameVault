@@ -39,15 +39,17 @@ function FeatureRow({
 }
 
 export default function XboxSeriesFeatures({ status }: { status: XboxSeriesFeatureStatus }) {
+  // A supported Cloud Gaming row is covered by the page's Cloud streaming
+  // section, so it is only listed here when explicitly unsupported.
+  const showPlayAnywhere = status.playAnywhere !== "unknown";
+  const showCloudGaming = status.cloudGaming === "unsupported";
+  if (!showPlayAnywhere && !showCloudGaming) return null;
   const rows = (
     <>
-      <FeatureRow label="Xbox Play Anywhere" availability={status.playAnywhere} />
-      <FeatureRow label="Xbox Cloud Gaming" availability={status.cloudGaming} />
+      {showPlayAnywhere ? <FeatureRow label="Xbox Play Anywhere" availability={status.playAnywhere} /> : null}
+      {showCloudGaming ? <FeatureRow label="Xbox Cloud Gaming" availability={status.cloudGaming} /> : null}
     </>
   );
-  const hasVisible =
-    status.playAnywhere !== "unknown" || status.cloudGaming !== "unknown";
-  if (!hasVisible) return null;
 
   return (
     <section

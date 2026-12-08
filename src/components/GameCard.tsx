@@ -15,6 +15,7 @@ import StarRating from "./StarRating";
 import { PlatformIcon, platformIconKind } from "./platform-icons";
 import CloudStreamingBadge from "./CloudStreamingBadge";
 import XboxSeriesFeatureBadges from "./XboxSeriesFeatureBadges";
+import { cardCloudServiceNames, showGenericCloudBadge } from "@/data/card-cloud";
 
 interface GameCardProps {
   game: CatalogueCard;
@@ -42,10 +43,11 @@ export default function GameCard({ game, personalRating, progress, size = "md" }
     router.push(`/game/${game.id}`);
   };
 
+  const cloudDetailNames = cardCloudServiceNames(game);
   const details = [
     personalRating ? `your rating ${personalRating} out of 5` : "",
     typeof progress === "number" && progress > 0 ? `${progress}% progress` : "",
-    game.cloudServices?.length ? `cloud streaming via ${game.cloudServices.join(", ")}` : "",
+    cloudDetailNames.length ? `cloud streaming via ${cloudDetailNames.join(", ")}` : "",
     game.xboxSeriesFeatures?.length
       ? `Xbox features: ${game.xboxSeriesFeatures.map((f) => (f === "play-anywhere" ? "Xbox Play Anywhere" : "Xbox Cloud Gaming")).join(", ")}`
       : "",
@@ -105,7 +107,7 @@ export default function GameCard({ game, personalRating, progress, size = "md" }
           <XboxSeriesFeatureBadges features={game.xboxSeriesFeatures} />
         ) : null}
 
-        {game.cloudServices && game.cloudServices.length > 0 ? (
+        {game.cloudServices && showGenericCloudBadge(game) ? (
           <CloudStreamingBadge services={game.cloudServices} />
         ) : null}
 
