@@ -16,6 +16,27 @@ const { playStationDealsFromCategoryGrid } = loadTsModule("src/data/playstation-
 const { buildPlayStationStoreIdGameIndex } = loadTsModule("src/data/playstation-deals-match.ts");
 const { fetchPlayStationDealsLive } = loadTsModule("src/data/playstation-deals-fetch.ts");
 
+/**
+ * Serializes the snapshot with one deal per line so git diffs stay small
+ * (a regenerated generatedAt otherwise rewrites a single ~600 KB line).
+ */
+function serializeSnapshot({ schemaVersion, region, generatedAt, deals }) {
+  const header = [
+    "{",
+    `  "schemaVersion": ${JSON.stringify(schemaVersion)},`,
+    `  "region": ${JSON.stringify(region)},`,
+    `  "generatedAt": ${JSON.stringify(generatedAt)},`,
+  ];
+  if (!Array.isArray(deals) || deals.length === 0) {
+    return `${header.join("\n")}\n  "deals": []\n}\n`;
+  }
+  const lines = deals.map((deal, index) => {
+    const comma = index < deals.length - 1 ? "," : "";
+    return `    ${JSON.stringify(deal)}${comma}`;
+  });
+  return `${header.join("\n")}\n  "deals": [\n${lines.join("\n")}\n  ]\n}\n`;
+}
+
 function writeSnapshotAtomically(deals, generatedAt) {
   const file = {
     schemaVersion: 1,
@@ -24,7 +45,7 @@ function writeSnapshotAtomically(deals, generatedAt) {
     deals,
   };
   const tmpPath = `${outPath}.${process.pid}.tmp`;
-  writeFileSync(tmpPath, `${JSON.stringify(file)}\n`, "utf8");
+  writeFileSync(tmpPath, serializeSnapshot(file), "utf8");
   renameSync(tmpPath, outPath);
 }
 

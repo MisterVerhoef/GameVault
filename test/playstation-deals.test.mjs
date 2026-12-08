@@ -564,6 +564,25 @@ test("mapWithConcurrency preserves order, respects the limit, and stops after a 
   assert.ok(!started.includes(items.length - 1));
 });
 
+test("committed snapshot parses and is stored one deal per line", () => {
+  const snapshotUrl = new URL("../public/catalog/playstation-deals-snapshot.json", import.meta.url);
+  const raw = readFileSync(snapshotUrl, "utf8");
+  const snapshot = JSON.parse(raw);
+  assert.equal(snapshot.schemaVersion, 1);
+  assert.equal(snapshot.region, "NL");
+  assert.ok(!Number.isNaN(Date.parse(snapshot.generatedAt)), "generatedAt must be a parseable date");
+  assert.ok(Array.isArray(snapshot.deals) && snapshot.deals.length > 0);
+
+  const dealLines = raw.split("\n").filter((line) => line.startsWith("    {"));
+  assert.equal(dealLines.length, snapshot.deals.length, "each deal must be on its own indented line");
+  assert.ok(raw.endsWith("\n"), "file must end with a trailing newline");
+
+  const { readPlayStationDealsSnapshot } = loadTsModule("src/data/playstation-deals-fetch.ts");
+  const fromReader = readPlayStationDealsSnapshot();
+  assert.ok(fromReader);
+  assert.equal(fromReader.deals.length, snapshot.deals.length);
+});
+
 test("PlayStation deals fetching never writes to the Next.js data cache", async () => {
   const stub = stubFetch(async (url) => {
     const offset = offsetFromUrl(url);
