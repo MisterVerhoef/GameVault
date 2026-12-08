@@ -107,7 +107,7 @@ export default async function PublisherPage({ params }: PublisherPageProps) {
       <div className="relative">
         <Navbar />
         <div className="border-b border-white/5 bg-background/80">
-          <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="gv-layout-container flex h-14 items-center gap-4">
             <Link
               href="/"
               className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-muted transition hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent md:h-9 md:w-9"
@@ -149,7 +149,7 @@ export default async function PublisherPage({ params }: PublisherPageProps) {
       </section>
 
       <main id="publisher-content" tabIndex={-1} className="scroll-mt-20 focus:outline-none">
-        <div className="relative mx-auto -mt-12 max-w-[1920px] px-4 sm:-mt-14 sm:px-6 lg:px-8">
+        <div className="gv-layout-container relative -mt-12 sm:-mt-14">
           <div className="flex items-end gap-4">
             <StudioLogo
               name={name}

@@ -215,7 +215,6 @@ export function generateStaticParams() {
 }
 
 export default async function GameDetailPage({ params }: GameDetailPageProps) {
-  // Resolve params promise for SSR compatibility
   const resolvedParams = await params;
   const catalogueGame = allGames.find((g) => g.id === resolvedParams.id);
   const game =
@@ -273,7 +272,6 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
     };
   });
 
-  // Get primary platform for theming
   const primaryPlatform: Platform = game.platforms[0];
   const themeColor = PLATFORM_COLORS[primaryPlatform];
 
@@ -285,13 +283,12 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
       >
         Skip to content
       </a>
-      {/* Background with theme color */}
       <div className="absolute inset-0" style={{ backgroundColor: `${themeColor}1a` }} />
 
       <div className="relative">
         <Navbar />
         <div className="border-b border-white/5 bg-background/80">
-          <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="gv-layout-container flex h-14 items-center gap-4">
             <Link
               href="/"
               className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-muted transition hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent md:h-9 md:w-9"
@@ -315,10 +312,8 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
         </div>
       </div>
 
-      <main id="game-content" tabIndex={-1} className="relative mx-auto max-w-[1920px] scroll-mt-20 px-4 py-8 focus:outline-none sm:px-6 lg:px-8">
-        {/* Hero section with cover art */}
+      <main id="game-content" tabIndex={-1} className="gv-layout-container relative scroll-mt-20 py-8 focus:outline-none">
         <section className="relative mb-12 flex flex-col gap-6 lg:flex-row lg:gap-12">
-          {/* Cover art */}
           <div className="relative mx-auto h-64 w-44 flex-shrink-0 overflow-hidden rounded-xl shadow-2xl ring-1 ring-white/10 sm:h-80 sm:w-56 lg:mx-0 lg:h-96 lg:w-64" style={{ borderColor: `${themeColor}33` }}>
             {display.cover?.url ? (
               <Image
@@ -336,9 +331,7 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
             )}
           </div>
 
-          {/* Game info */}
           <div className="flex flex-1 flex-col gap-4">
-            {/* Title and rating */}
             <div>
               <h2 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
                 {game.title}
@@ -372,7 +365,6 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
               )}
             </div>
 
-            {/* Platforms */}
             <div className="flex flex-wrap gap-2">
               {listedSystemNames(game).map((name) => (
                 <span

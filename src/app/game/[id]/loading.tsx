@@ -14,7 +14,7 @@ export default function GameDetailLoading() {
       <Navbar />
 
       <div className="border-b border-black/5 bg-background/80 dark:border-white/5">
-        <div className="mx-auto flex h-12 max-w-[1920px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="gv-layout-container flex h-12 items-center gap-4">
           <Skeleton className="h-11 w-11 flex-shrink-0 rounded-full md:h-9 md:w-9" />
           <Skeleton className="h-6 w-48 max-w-[45%]" />
         </div>
@@ -22,7 +22,7 @@ export default function GameDetailLoading() {
 
       <main
         aria-label="Loading game details"
-        className="mx-auto max-w-[1920px] px-4 py-8 sm:px-6 lg:px-8"
+        className="gv-layout-container py-8"
       >
         <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:gap-12">
           <Skeleton className="mx-auto h-64 w-44 flex-shrink-0 sm:h-80 sm:w-56 lg:mx-0 lg:h-96 lg:w-64" />

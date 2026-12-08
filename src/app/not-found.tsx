@@ -16,7 +16,7 @@ export default function NotFound() {
       <main
         id="not-found-content"
         tabIndex={-1}
-        className="flex flex-1 items-center justify-center px-4 py-16 text-center focus:outline-none sm:px-6 lg:px-8"
+        className="gv-layout-container flex flex-1 items-center justify-center py-16 text-center focus:outline-none"
       >
         <div className="w-full max-w-xl">
           <div

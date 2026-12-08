@@ -31,7 +31,7 @@ export default function PublisherGamesWall({ title, games }: PublisherGamesWallP
 
   return (
     <section aria-labelledby="publisher-games-heading" className="mb-10">
-      <div className="mb-4 flex flex-col gap-2 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+      <div className="gv-layout-container mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2
             id="publisher-games-heading"
@@ -48,7 +48,7 @@ export default function PublisherGamesWall({ title, games }: PublisherGamesWallP
       </div>
 
       {total === 0 ? (
-        <div className="mx-auto max-w-[1920px] px-4 pb-12 sm:px-6 lg:px-8">
+        <div className="gv-layout-container pb-12">
           <div className="rounded-xl border border-white/10 bg-card p-8 text-center text-sm text-muted">
             No published games are listed for this publisher yet.
           </div>

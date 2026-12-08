@@ -53,7 +53,7 @@ function HomeMainBody({
     <main id="main-content" tabIndex={-1} className="flex-1 scroll-mt-20 focus:outline-none">
       {queryDirty && !catalogueReady ? (
         <p
-          className="mx-auto max-w-[1920px] px-4 pt-4 text-sm text-muted sm:px-6 lg:px-8"
+          className="gv-layout-container pt-4 text-sm text-muted"
           role="status"
         >
           {catalogueFailed
@@ -110,7 +110,7 @@ function HomeMainBody({
                 games={view.topGames}
               />
             ) : (
-              <p className="mx-auto mb-10 max-w-[1920px] px-4 text-sm text-muted sm:px-6 lg:px-8">
+              <p className="gv-layout-container mb-10 text-sm text-muted">
                 No games in the catalogue match {view.place}.
               </p>
             ))}

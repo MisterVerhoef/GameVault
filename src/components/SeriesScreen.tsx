@@ -26,7 +26,7 @@ export default function SeriesScreen({ series }: { series: Series }) {
       <div className="relative">
         <Navbar />
         <div className="border-b border-white/5 bg-background/80">
-          <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="gv-layout-container flex h-14 items-center gap-4">
             <Link
               href="/"
               className="flex h-9 w-9 items-center justify-center rounded-full bg-card text-muted transition hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -69,7 +69,7 @@ export default function SeriesScreen({ series }: { series: Series }) {
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-black/25" />
         </section>
 
-        <div className="relative mx-auto -mt-12 max-w-[1920px] px-4 sm:-mt-14 sm:px-6 lg:px-8">
+        <div className="gv-layout-container relative -mt-12 sm:-mt-14">
           <div className="flex items-end gap-4">
             <div
               className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-card text-xl font-bold tracking-wide text-foreground shadow-xl ring-4 ring-background sm:h-28 sm:w-28 sm:text-3xl"
