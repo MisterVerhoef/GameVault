@@ -1,3 +1,4 @@
+import { expandBrowseCover } from "./browse-cover";
 import {
   browseQuery,
   byRatingThenTitle,
@@ -54,6 +55,8 @@ export interface BrowseRecord {
   slug: string;
   title: string;
   cover?: string;
+  /** Compact IGDB t_cover_big cover hash; expanded to a full URL on load. */
+  coverId?: string;
   releaseYear?: number;
   /** Honest first-release token: YYYY-MM-DD, YYYY-MM, YYYY-Q1..Q4, or YYYY. */
   releaseOn?: string;
@@ -190,7 +193,7 @@ export function createBrowseCatalogue(
       id: record.id,
       slug: record.slug,
       title: record.title,
-      cover: record.cover,
+      cover: expandBrowseCover(record),
       releaseYear: record.releaseYear,
       ...(releaseOn ? { releaseOn } : {}),
       rating: record.rating,

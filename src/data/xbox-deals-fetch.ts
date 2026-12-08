@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { unstable_cache } from "next/cache";
+import { expandBrowseCover } from "./browse-cover";
 import { isStoreDeal } from "./store-offer-index";
 import { buildXboxBigIdGameIndex } from "./xbox-deals-match";
 import {
@@ -200,7 +201,7 @@ function dealsFromCatalogueCache(gameIdByBigId: ReadonlyMap<string, string>): Xb
       url?: string;
     }[] }>;
   } = {};
-  let browseFile: { games?: { id?: string; title?: string; cover?: string }[] } = {};
+  let browseFile: { games?: { id?: string; title?: string; cover?: string; coverId?: string }[] } = {};
   try {
     offersFile = JSON.parse(readFileSync(path, "utf8"));
     browseFile = JSON.parse(readFileSync(browsePath, "utf8"));
@@ -208,7 +209,7 @@ function dealsFromCatalogueCache(gameIdByBigId: ReadonlyMap<string, string>): Xb
     return { source: "empty", updatedAt: new Date().toISOString(), deals: [], error: "Cached store offers could not be read." };
   }
   const titleById = new Map((browseFile.games ?? []).map((game) => [String(game.id), String(game.title ?? "")]));
-  const coverById = new Map((browseFile.games ?? []).map((game) => [String(game.id), typeof game.cover === "string" ? game.cover : null]));
+  const coverById = new Map((browseFile.games ?? []).map((game) => [String(game.id), expandBrowseCover(game) ?? null]));
   const deals: XboxDeal[] = [];
   for (const [gameId, entry] of Object.entries(offersFile.games ?? {})) {
     for (const offer of entry.offers ?? []) {
