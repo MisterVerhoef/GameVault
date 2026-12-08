@@ -39,10 +39,13 @@ interface LiveMemoEntry {
 
 let liveMemo: LiveMemoEntry | null = null;
 let lastLiveFailureAt: number | null = null;
+/** Concurrent requests share one live fetch instead of each hitting the PlayStation Store. */
+let liveInFlight: Promise<PlayStationDealsPayload> | null = null;
 
 export function resetPlayStationDealsMemoryForTests(): void {
   liveMemo = null;
   lastLiveFailureAt = null;
+  liveInFlight = null;
 }
 
 function unavailablePayload(message: string): PlayStationDealsPayload {
@@ -163,6 +166,25 @@ export async function loadPlayStationDeals(deps?: LoadPlayStationDealsDeps): Pro
     return staleSnapshotFallback(snapshot, nowMs);
   }
 
+  if (!liveInFlight) {
+    liveInFlight = runTimeBoxedLiveFetch(fetchLive, now).finally(() => {
+      liveInFlight = null;
+    });
+  }
+  try {
+    return await liveInFlight;
+  } catch (error) {
+    lastLiveFailureAt = now();
+    const message = error instanceof Error ? error.message : "Live PlayStation Store fetch failed";
+    console.warn(`[playstation-deals] ${message}`);
+    return staleSnapshotFallback(snapshot, now());
+  }
+}
+
+async function runTimeBoxedLiveFetch(
+  fetchLive: (signal: AbortSignal) => Promise<PlayStationDealsPayload>,
+  now: () => number,
+): Promise<PlayStationDealsPayload> {
   const controller = new AbortController();
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
@@ -171,7 +193,6 @@ export async function loadPlayStationDeals(deps?: LoadPlayStationDealsDeps): Pro
       reject(new Error(`Live PlayStation Store fetch timed out after ${PS_LIVE_FETCH_TIMEOUT_MS}ms`));
     }, PS_LIVE_FETCH_TIMEOUT_MS);
   });
-
   try {
     const payload = await Promise.race([fetchLive(controller.signal), timeoutPromise]);
     if (payload.deals.length === 0) {
@@ -179,11 +200,6 @@ export async function loadPlayStationDeals(deps?: LoadPlayStationDealsDeps): Pro
     }
     liveMemo = { payload, fetchedAt: now() };
     return payload;
-  } catch (error) {
-    lastLiveFailureAt = now();
-    const message = error instanceof Error ? error.message : "Live PlayStation Store fetch failed";
-    console.warn(`[playstation-deals] ${message}`);
-    return staleSnapshotFallback(snapshot, now());
   } finally {
     clearTimeout(timeoutId);
   }
