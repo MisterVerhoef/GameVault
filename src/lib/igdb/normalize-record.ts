@@ -6,6 +6,75 @@ import {
 } from "@/data/platforms";
 import { mapIgdbWebsites } from "@/data/websites";
 import { storeIdsFromIgdb } from "@/data/store-match";
+
+export interface IgdbNamedRef {
+  id?: number;
+  name?: string;
+  cover?: { url?: string };
+}
+
+/** Loose shape of an IGDB games row. JSON is checked at the boundary, then read through this type. */
+export interface IgdbRawGame {
+  id?: number | string;
+  name?: string;
+  slug?: string;
+  summary?: string;
+  storyline?: string;
+  first_release_date?: number;
+  rating?: number;
+  rating_count?: number;
+  aggregated_rating?: number;
+  aggregated_rating_count?: number;
+  platforms?: { id?: number; name?: string }[] | null;
+  genres?: { name?: string }[] | null;
+  themes?: { name?: string }[] | null;
+  game_modes?: unknown;
+  player_perspectives?: unknown;
+  keywords?: unknown;
+  cover?: { url?: string } | null;
+  artworks?: { url?: string }[] | null;
+  screenshots?: { url?: string; width?: number; height?: number }[] | null;
+  videos?: { id?: number; name?: string; video_id?: string }[] | null;
+  websites?: unknown;
+  external_games?: {
+    uid?: string;
+    external_game_source?: number;
+    category?: number;
+  }[] | null;
+  involved_companies?: {
+    developer?: boolean;
+    publisher?: boolean;
+    company?: { id?: number; name?: string; logo?: unknown };
+  }[] | null;
+  multiplayer_modes?: Record<string, unknown>[] | null;
+  release_dates?: {
+    date?: number;
+    human?: string;
+    platform?: { name?: string; id?: number };
+    release_region?: { region?: string };
+    region?: number;
+  }[] | null;
+  age_ratings?: unknown[] | null;
+  dlcs?: IgdbNamedRef[] | null;
+  expansions?: IgdbNamedRef[] | null;
+  editions?: IgdbNamedRef[] | null;
+  remakes?: IgdbNamedRef[] | null;
+  remasters?: IgdbNamedRef[] | null;
+  similar_games?: IgdbNamedRef[] | null;
+  ports?: IgdbNamedRef[] | null;
+  franchises?: { name?: string }[] | null;
+  collections?: { name?: string }[] | null;
+  parent_game?: { id?: number } | null;
+  version_parent?: { id?: number } | null;
+  game_time_to_beat?: Record<string, unknown>;
+  game_time_to_beats?: Record<string, unknown>[];
+}
+
+export function asIgdbRawGame(value: unknown): IgdbRawGame {
+  if (!value || typeof value !== "object") return {};
+  return value as IgdbRawGame;
+}
+
 function imageUrl(image: { url?: string } | undefined, size = "t_thumb"): string | undefined {
   const url = image?.url?.replace(/^\/\//, "https://");
   return url?.replace(/\/t_[^/]+\//, `/${size}/`);
@@ -381,11 +450,11 @@ function timeToBeat(record: {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function normalizeIgdbRecord(record: any) {
+export function normalizeIgdbRecord(record: IgdbRawGame) {
   const resolvedPlatforms = (record.platforms ?? [])
-    .filter((platform: { name?: string }) => typeof platform?.name === "string" && platform.name)
-    .map((platform: { name: string; id?: number }) => {
+    .filter((platform): platform is { name: string; id?: number } =>
+      typeof platform?.name === "string" && platform.name.length > 0)
+    .map((platform) => {
       const label = platformVariantFromIgdb(platform.name, platform.id);
       return resolveIgdbPlatform(label);
     });
@@ -401,17 +470,17 @@ export function normalizeIgdbRecord(record: any) {
   const year = record.first_release_date
     ? new Date(record.first_release_date * 1000).getUTCFullYear()
     : undefined;
-  const externalIds = storeIdsFromIgdb(record.external_games);
+  const externalIds = storeIdsFromIgdb(record.external_games ?? []);
   const aggregatedRating = finiteNumber(record.aggregated_rating);
   const aggregatedRatingCount = positiveInt(record.aggregated_rating_count);
-  const ratings = ageRatings(record.age_ratings);
+  const ratings = ageRatings(record.age_ratings ?? []);
   const gameModes = namedList(record.game_modes, 8);
   const playerPerspectives = namedList(record.player_perspectives, 8);
   const keywords = namedList(record.keywords, 12);
-  const multiplayer = summarizeMultiplayer(record.multiplayer_modes);
-  const releases = platformReleases(record.release_dates);
+  const multiplayer = summarizeMultiplayer(record.multiplayer_modes ?? []);
+  const releases = platformReleases(record.release_dates ?? []);
   const playTime = timeToBeat(record);
-  const portRefs = contentRefs(record.ports);
+  const portRefs = contentRefs(record.ports ?? []);
 
   return {
     id: String(record.id ?? ""),
@@ -420,32 +489,35 @@ export function normalizeIgdbRecord(record: any) {
     summary: record.summary,
     description: record.storyline ?? record.summary,
     releaseYear: year,
-    genres: (record.genres ?? []).map((genre: { name?: string }) => genre.name).filter(Boolean),
-    themes: (record.themes ?? []).map((theme: { name?: string }) => theme.name).filter(Boolean),
-    developers: companies(record.involved_companies, "developer"),
-    publishers: companies(record.involved_companies, "publisher"),
+    genres: (record.genres ?? []).map((genre) => genre.name).filter((name): name is string => Boolean(name)),
+    themes: (record.themes ?? []).map((theme) => theme.name).filter((name): name is string => Boolean(name)),
+    developers: companies(record.involved_companies ?? [], "developer"),
+    publishers: companies(record.involved_companies ?? [], "publisher"),
     platforms,
     platformVariants,
-    cover: imageUrl(record.cover, "t_cover_big"),
+    cover: imageUrl(record.cover ?? undefined, "t_cover_big"),
     background: imageUrl(record.artworks?.[0], "t_1080p"),
-    screenshots: (record.screenshots ?? [])
-      .map((image: { url?: string; width?: number; height?: number }) => ({
-        url: imageUrl(image, "t_screenshot_huge"),
-        width: image.width,
-        height: image.height,
-      }))
-      .filter((image: { url?: string }) => image.url),
+    screenshots: (record.screenshots ?? []).flatMap((image) => {
+      const url = imageUrl(image, "t_screenshot_huge");
+      if (!url) return [];
+      return [{
+        url,
+        ...(typeof image.width === "number" ? { width: image.width } : {}),
+        ...(typeof image.height === "number" ? { height: image.height } : {}),
+      }];
+    }),
     videos: (record.videos ?? [])
-      .filter((video: { video_id?: string }) => video.video_id)
-      .map((video: { id?: number; name?: string; video_id: string }) => ({
+      .filter((video): video is { id?: number; name?: string; video_id: string } =>
+        typeof video.video_id === "string" && video.video_id.length > 0)
+      .map((video) => ({
         id: String(video.id),
         name: video.name,
         url: `https://www.youtube.com/watch?v=${video.video_id}`,
       })),
     websites: mapIgdbWebsites(record.websites),
-    dlc: contentRefs(record.dlcs),
-    expansions: contentRefs(record.expansions),
-    editions: contentRefs(record.editions),
+    dlc: contentRefs(record.dlcs ?? []),
+    expansions: contentRefs(record.expansions ?? []),
+    editions: contentRefs(record.editions ?? []),
     relatedGames: (record.remakes ?? [])
       .map((game: { id?: number; name?: string }) => ({
         id: String(game.id),
@@ -465,9 +537,9 @@ export function normalizeIgdbRecord(record: any) {
       ? { portIds: record.ports.map((game: { id?: number }) => String(game.id)).filter(Boolean) }
       : {}),
     ...(portRefs.length > 0 ? { platformPorts: portRefs } : {}),
-    similarGames: contentRefs(record.similar_games),
-    franchises: (record.franchises ?? []).map((franchise: { name?: string }) => franchise.name).filter(Boolean),
-    collections: (record.collections ?? []).map((collection: { name?: string }) => collection.name).filter(Boolean),
+    similarGames: contentRefs(record.similar_games ?? []),
+    franchises: (record.franchises ?? []).map((franchise) => franchise.name).filter((name): name is string => Boolean(name)),
+    collections: (record.collections ?? []).map((collection) => collection.name).filter((name): name is string => Boolean(name)),
     rating: record.rating,
     ratingCount: record.rating_count,
     sourceId: String(record.id ?? ""),
@@ -493,6 +565,6 @@ export function normalizeIgdbExport(input: unknown) {
     throw new Error("IGDB input must be an array or an object containing a games array.");
   }
   return records
-    .map(normalizeIgdbRecord)
+    .map((record) => normalizeIgdbRecord(asIgdbRawGame(record)))
     .filter((record) => record.platforms.length > 0);
 }

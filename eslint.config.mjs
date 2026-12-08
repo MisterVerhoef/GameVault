@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import gamevaultTypes from "./eslint/no-explicit-any-disable.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -13,6 +14,12 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    plugins: { gamevault: gamevaultTypes },
+    rules: {
+      "gamevault/no-explicit-any-disable": "error",
+    },
+  },
 ]);
 
 export default eslintConfig;
