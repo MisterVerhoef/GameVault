@@ -6,6 +6,73 @@ async function pageOverflow(page) {
 
 const LAYOUT_ALIGN_WIDTHS = [1265, 1580, 1920, 2560];
 
+// Fixed store-offer fixtures for the wishlist price tests. The checked-in
+// public/catalog/store-offers.json is refreshed by the weekly sync, so these
+// tests intercept the catalogue fetch and the live-price overlay instead of
+// depending on whatever the current sync produced.
+function storeOffer(store, platform, productId, url, price, regularPrice, history) {
+  return {
+    store,
+    platform,
+    productId,
+    url,
+    title: "Cyberpunk 2077",
+    price,
+    regularPrice,
+    currency: "EUR",
+    match: "external-id",
+    score: 1,
+    checkedAt: "2026-11-10",
+    history,
+  };
+}
+
+function storeOffersDocument(offers) {
+  return {
+    schemaVersion: 1,
+    region: "NL",
+    currency: "EUR",
+    generatedAt: "2026-11-10T00:00:00.000Z",
+    games: { "1877": { offers, misses: { nintendo: "2026-11-10" } } },
+  };
+}
+
+// PlayStation is the unique lowest current price; GOG has no usable price.
+const WISHLIST_STORE_OFFERS = storeOffersDocument([
+  storeOffer("xbox", "Xbox", "BX3M8L83BBRW", "https://www.xbox.com/nl-nl/games/store/game/BX3M8L83BBRW", 59.99, 59.99, [["2026-11-10", 5999]]),
+  storeOffer("playstation", "PS5", "EP4497-PPSA04029_00-0000000000000N22", "https://store.playstation.com/nl-nl/concept/234567", 49.99, 49.99, [["2026-11-10", 4999]]),
+  storeOffer("steam", "PC", "1091500", "https://store.steampowered.com/app/1091500", 59.99, 59.99, [["2026-11-10", 5999]]),
+  storeOffer("epic", "PC", "cyberpunk-2077", "https://store.epicgames.com/en-US/p/cyberpunk-2077", 59.99, 59.99, [["2026-11-10", 5999]]),
+  storeOffer("gog", "PC", "cyberpunk_2077_game", "https://www.gog.com/en/game/cyberpunk_2077_game", null, null, undefined),
+]);
+
+// Xbox and Steam tie for the lowest current price, like the real sync data.
+const TIED_LOWEST_STORE_OFFERS = storeOffersDocument([
+  storeOffer("xbox", "Xbox", "BX3M8L83BBRW", "https://www.xbox.com/nl-nl/games/store/game/BX3M8L83BBRW", 17.99, 59.99, [["2026-11-23", 1799]]),
+  storeOffer("playstation", "PS5", "EP4497-PPSA04029_00-0000000000000N22", "https://store.playstation.com/nl-nl/concept/234567", 49.99, 49.99, [["2026-11-10", 4999]]),
+  storeOffer("steam", "PC", "1091500", "https://store.steampowered.com/app/1091500", 17.99, 59.99, [["2026-11-23", 1799]]),
+  storeOffer("epic", "PC", "cyberpunk-2077", "https://store.epicgames.com/en-US/p/cyberpunk-2077", 59.99, 59.99, [["2026-11-10", 5999]]),
+  storeOffer("gog", "PC", "cyberpunk_2077_game", "https://www.gog.com/en/game/cyberpunk_2077_game", null, null, undefined),
+]);
+
+async function mockStorePriceRequests(page, offersDocument) {
+  await page.route("**/catalog/store-offers.json", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify(offersDocument) }),
+  );
+  await page.route("**/api/store-prices/live", (route) =>
+    route.fulfill({ contentType: "application/json", body: JSON.stringify({ offers: {} }) }),
+  );
+}
+
+async function seedWishlistedCyberpunk(page, theme) {
+  await page.addInitScript((storedTheme) => {
+    localStorage.setItem("gamevault.library.v1", JSON.stringify({
+      "1877": { status: "wishlist", progress: 0, updatedAt: "2026-11-10T00:00:00.000Z" },
+    }));
+    localStorage.setItem("gamevault-theme", storedTheme);
+  }, theme);
+}
+
 test("gv-layout-01: header, hero, and row headings share one container inset", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Featured Games", exact: true })).toBeVisible();
@@ -113,12 +180,8 @@ test("header does not overflow and keeps both bars intact", async ({ page }) => 
 
 for (const theme of ["light", "dark"]) {
   test(`wishlist prices compare in two columns (${theme})`, async ({ page }) => {
-    await page.addInitScript((storedTheme) => {
-      localStorage.setItem("gamevault.library.v1", JSON.stringify({
-        "1877": { status: "wishlist", progress: 0, updatedAt: "2026-11-10T00:00:00.000Z" },
-      }));
-      localStorage.setItem("gamevault-theme", storedTheme);
-    }, theme);
+    await seedWishlistedCyberpunk(page, theme);
+    await mockStorePriceRequests(page, WISHLIST_STORE_OFFERS);
     await page.setViewportSize({ width: theme === "light" ? 390 : 420, height: 900 });
     await page.goto("/vault?status=wishlist");
     await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
@@ -156,3 +219,22 @@ for (const theme of ["light", "dark"]) {
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
   });
 }
+
+test("wishlist prices mark every store tied for lowest without overflow", async ({ page }) => {
+  await seedWishlistedCyberpunk(page, "light");
+  await mockStorePriceRequests(page, TIED_LOWEST_STORE_OFFERS);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/vault?status=wishlist");
+
+  const prices = page.getByRole("list", { name: "Cyberpunk 2077 store prices" });
+  await expect(prices).toBeVisible();
+  await expect(prices.getByRole("listitem")).toHaveCount(5);
+  const lowest = prices.getByRole("link", { name: /Lowest current price/ });
+  await expect(lowest).toHaveCount(2);
+  await expect(lowest.nth(0)).toBeVisible();
+  await expect(lowest.nth(1)).toBeVisible();
+  await expect(lowest.getByText("Lowest", { exact: true })).toHaveCount(2);
+  await expect(lowest.nth(0).locator(".tabular-nums").first()).toHaveText(/17,99/);
+  await expect(lowest.nth(1).locator(".tabular-nums").first()).toHaveText(/17,99/);
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+});
