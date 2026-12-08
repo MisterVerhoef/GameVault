@@ -11,6 +11,8 @@ import { LruCache } from "./lru-cache";
 import {
   buildIgdbLiveGameByIdQuery,
   buildIgdbLiveGameCoreByIdQuery,
+  buildIgdbPublisherGamesQuery,
+  IGDB_BASIC_GAME_FIELDS,
 } from "./catalog-sync-selection";
 import { mapIgdbApiRecord } from "./map-record";
 import {
@@ -57,8 +59,6 @@ const liveGameCache = new TtlCache<Game | null>({
 const LIVE_GAME_CACHE_SECONDS = 86_400;
 
 const IGDB_BATCH_LIMIT = 500;
-const basicGameFields = "id,name,cover.url,first_release_date,platforms.name";
-
 interface TokenState {
   accessToken: string;
   expiresAtMs: number;
@@ -263,7 +263,7 @@ async function fetchIgdbBasicUncached(ids: readonly string[]): Promise<Map<strin
     try {
       const response = await igdbPost(
         "games",
-        `fields ${basicGameFields}; ${where} limit ${chunk.length};`,
+        `fields ${IGDB_BASIC_GAME_FIELDS}; ${where} limit ${chunk.length};`,
       );
       if (!response || !response.ok) {
         console.error(`[igdb] batch games HTTP ${response?.status ?? "none"} for ${chunk.length} ids`);
@@ -411,7 +411,7 @@ const PUBLISHER_GAMES_LIMIT = 500;
 async function fetchIgdbPublisherGamesUncached(companyId: string): Promise<IgdbBasicGame[]> {
   if (!credentials()) return [];
 
-  const body = `fields ${basicGameFields}; where involved_companies.company = ${companyId} & involved_companies.publisher = true & (game_type != (3,5,6,7,11,12,14) | game_type = null); sort first_release_date desc; limit ${PUBLISHER_GAMES_LIMIT};`;
+  const body = buildIgdbPublisherGamesQuery(companyId, PUBLISHER_GAMES_LIMIT);
 
   try {
     const response = await igdbPost("games", body);

@@ -1,9 +1,23 @@
+import { igdbExcludedGameTypeClause } from "./search-hit-types";
+
 /** Main retail games on IGDB (excludes DLC, mods, episodes, etc.). */
 export const IGDB_MAIN_GAME_TYPE_FILTER = "game_type = (0,8,9,10,11) & version_parent = null";
 
 /** Live search: allow legacy null types; keep DLC/expansion/pack; drop bundles, mods, ports. */
 export const IGDB_LIVE_SEARCH_GAME_TYPE_FILTER =
-  "version_parent = null & (game_type = null | game_type != (3,5,6,7,11,12,14))";
+  `version_parent = null & ${igdbExcludedGameTypeClause()}`;
+
+export const IGDB_BASIC_GAME_FIELDS = "id,name,cover.url,first_release_date,platforms.name";
+
+export function buildIgdbPublisherGamesQuery(companyId: string, limit: number): string {
+  if (!/^\d+$/.test(companyId)) {
+    throw new Error("IGDB publisher company id must be digits");
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+    throw new Error("IGDB publisher games limit is out of range");
+  }
+  return `fields ${IGDB_BASIC_GAME_FIELDS}; where involved_companies.company = ${companyId} & involved_companies.publisher = true & ${igdbExcludedGameTypeClause()}; sort first_release_date desc; limit ${limit};`;
+}
 
 export const DEFAULT_IGDB_RECENT_PAST_MONTHS = 18;
 export const DEFAULT_IGDB_RECENT_FUTURE_MONTHS = 6;

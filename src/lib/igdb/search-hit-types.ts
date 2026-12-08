@@ -1,7 +1,21 @@
 import type { IgdbSearchHit } from "./types";
 
-/** IGDB `game_type` values dropped from live search (bundles, mods, episodes, ports). */
-export const IGDB_LIVE_SEARCH_EXCLUDED_GAME_TYPES = new Set([3, 5, 6, 7, 11, 12, 14]);
+/**
+ * IGDB `game_type` ids dropped from live search and publisher lists:
+ * bundle, mod, episode, season, port, fork, update.
+ * This is the only copy of the list. Query text is built from it.
+ */
+export const IGDB_LIVE_SEARCH_EXCLUDED_GAME_TYPE_IDS = [3, 5, 6, 7, 11, 12, 14] as const;
+
+export const IGDB_LIVE_SEARCH_EXCLUDED_GAME_TYPES: ReadonlySet<number> = new Set(
+  IGDB_LIVE_SEARCH_EXCLUDED_GAME_TYPE_IDS,
+);
+
+/** Apicalypse fragment: keep legacy null types, drop the excluded ids above. */
+export function igdbExcludedGameTypeClause(): string {
+  const ids = IGDB_LIVE_SEARCH_EXCLUDED_GAME_TYPE_IDS.join(",");
+  return `(game_type = null | game_type != (${ids}))`;
+}
 
 /** IGDB DLC-like types routed to the search DLC section. */
 export const IGDB_LIVE_SEARCH_DLC_GAME_TYPES = new Set([1, 2, 13]);
