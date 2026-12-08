@@ -95,16 +95,15 @@ function isSnapshotFresh(snapshot: PlayStationDealsSnapshotFile, nowMs: number):
 /** Stale committed-snapshot fallback; never reports status "live". */
 function staleSnapshotFallback(
   snapshot: PlayStationDealsSnapshotFile | null,
-  nowMs: number,
 ): PlayStationDealsPayload {
   if (snapshot && snapshot.deals.length > 0) {
     return {
       source: "catalog-snapshot",
       status: "cached",
-      updatedAt: new Date(nowMs).toISOString(),
+      updatedAt: snapshot.generatedAt,
       lastUpdated: snapshot.generatedAt,
       deals: snapshot.deals,
-      error: `Live PlayStation Store fetching failed; showing stale committed snapshot from ${snapshot.generatedAt}.`,
+      error: "Live PlayStation Store refresh failed; showing the stale saved snapshot.",
     };
   }
   return unavailablePayload(
@@ -116,7 +115,7 @@ function staleSnapshotFallback(
 export function playStationDealsFallbackFromError(error: unknown): PlayStationDealsPayload {
   const message = error instanceof Error ? error.message : "PlayStation Store deals could not be loaded";
   console.warn(`[playstation-deals] ${message}`);
-  return staleSnapshotFallback(readPlayStationDealsSnapshot(), Date.now());
+  return staleSnapshotFallback(readPlayStationDealsSnapshot());
 }
 
 /** Live fetch against the PlayStation Store category grid; throws on failure. No data-cache involvement. */
@@ -163,7 +162,7 @@ export async function loadPlayStationDeals(deps?: LoadPlayStationDealsDeps): Pro
   }
 
   if (lastLiveFailureAt !== null && nowMs - lastLiveFailureAt < PS_LIVE_FAILURE_BACKOFF_MS) {
-    return staleSnapshotFallback(snapshot, nowMs);
+    return staleSnapshotFallback(snapshot);
   }
 
   if (!liveInFlight) {
@@ -177,7 +176,7 @@ export async function loadPlayStationDeals(deps?: LoadPlayStationDealsDeps): Pro
     lastLiveFailureAt = now();
     const message = error instanceof Error ? error.message : "Live PlayStation Store fetch failed";
     console.warn(`[playstation-deals] ${message}`);
-    return staleSnapshotFallback(snapshot, now());
+    return staleSnapshotFallback(snapshot);
   }
 }
 
