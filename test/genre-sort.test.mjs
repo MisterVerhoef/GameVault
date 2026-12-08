@@ -19,6 +19,7 @@ const { createBrowseCatalogue, buildLibraryView, readHomeQuery } = loadTsModule(
 const { sortSearchResults } = loadTsModule("src/data/search-rank.ts");
 const { groupSearchMatches } = loadTsModule("src/data/search-grouping.ts");
 const { matchesSearchTerms } = loadTsModule("src/data/search-terms.ts");
+const { expandBrowseCover } = loadTsModule("src/data/browse-cover.ts");
 const { isIsoDay } = loadTsModule("src/data/release-calendar.ts");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -551,6 +552,11 @@ test("committed browse index stores critic scores and first-release tokens witho
     const expected = releaseOnForGame(entry);
     assert.equal(card.releaseOn, expected);
     assert.equal("releases" in card, false);
+    assert.equal(
+      expandBrowseCover(card),
+      entry.cover?.url?.replace(/\/t_[^/]+\//, "/t_cover_big/"),
+      `browse cover mismatch for ${entry.id}`,
+    );
     if (isIsoDay(card.releaseOn) && card.releaseOn === entry.updatedAt) {
       assert.equal(
         (entry.releases ?? []).some((release) => release.date === card.releaseOn),
