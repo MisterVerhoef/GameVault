@@ -13,3 +13,22 @@ export function searchCardLabel(
   }
   return game.title;
 }
+
+const XBOX_FEATURE_NAMES = {
+  "play-anywhere": "Xbox Play Anywhere",
+  "cloud-gaming": "Xbox Cloud Gaming",
+} as const;
+
+/**
+ * Accessible name for search-result card links: the visible label plus each
+ * Xbox Series feature named once. Used only for aria-label, never for the
+ * visible card text.
+ */
+export function searchCardAccessibleName(
+  game: CatalogueCard,
+  label: string,
+): string {
+  const features = [...new Set(game.xboxSeriesFeatures ?? [])];
+  if (features.length === 0) return label;
+  return `${label}, ${features.map((feature) => XBOX_FEATURE_NAMES[feature]).join(", ")}`;
+}

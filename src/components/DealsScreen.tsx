@@ -221,7 +221,7 @@ export default function DealsScreen({
               .
             </p>
           ) : (
-            <p className="max-w-3xl text-sm leading-5 text-muted sm:min-h-10">
+            <p className="max-w-3xl text-sm leading-5 text-muted min-h-[3.75rem] sm:min-h-10">
               {platform === "ps" && psStatusLine ? (
                 <>
                   {psStatusLine.before}
@@ -283,7 +283,9 @@ export default function DealsScreen({
                   selectedSlugs={publisherSlugs}
                   onChange={applyPublisherSelection}
                 />
-              ) : null}
+              ) : (
+                <div aria-hidden="true" data-testid="deals-publisher-filter-spacer" className="h-16 sm:hidden" />
+              )}
               {showKindFilters ? (
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium uppercase tracking-wide text-muted">Type</span>

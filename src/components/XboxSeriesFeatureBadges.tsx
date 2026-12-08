@@ -12,25 +12,16 @@ const TITLE_LABELS: Record<Feature, string> = {
   "cloud-gaming": "Xbox Cloud Gaming",
 };
 
-function visibleText(feature: Feature, compact: boolean): string | null {
+function visibleText(feature: Feature): string {
   if (feature === "cloud-gaming") return "Xbox Cloud";
-  if (compact) return null;
   return "Anywhere";
 }
 
-function FeaturePill({
-  feature,
-  compact,
-}: {
-  feature: Feature;
-  compact: boolean;
-}) {
-  const visible = visibleText(feature, compact);
+function FeaturePill({ feature }: { feature: Feature }) {
+  const visible = visibleText(feature);
   return (
     <span
-      className={`inline-flex max-w-full items-center rounded-full bg-black/85 text-white shadow-sm ring-1 ring-[#107C10]/50 ${
-        visible ? "gap-1 px-1 py-0.5" : "p-0.5"
-      }`}
+      className="inline-flex max-w-full items-center gap-1 rounded-full bg-black/85 px-1 py-0.5 text-white shadow-sm ring-1 ring-[#107C10]/50 pointer-events-auto"
       title={TITLE_LABELS[feature]}
       aria-label={A11Y_LABELS[feature]}
       data-testid={feature === "cloud-gaming" ? "xbox-cloud-pill" : "xbox-play-anywhere-pill"}
@@ -41,11 +32,9 @@ function FeaturePill({
       >
         ✓
       </span>
-      {visible ? (
-        <span className="whitespace-nowrap text-[9px] font-semibold leading-none sm:text-[10px]" aria-hidden="true">
-          {visible}
-        </span>
-      ) : null}
+      <span className="whitespace-nowrap text-[9px] font-semibold leading-none sm:text-[10px]" aria-hidden="true">
+        {visible}
+      </span>
     </span>
   );
 }
@@ -53,18 +42,15 @@ function FeaturePill({
 export default function XboxSeriesFeatureBadges({
   features,
   className = "left-1.5 top-1.5",
-  compact = true,
 }: {
   features: readonly Feature[];
   className?: string;
-  /** Narrow rail / row cards: tick-only Play Anywhere, short Xbox Cloud label. */
-  compact?: boolean;
 }) {
   if (!features?.length) return null;
   return (
-    <span className={`pointer-events-none absolute z-20 flex max-w-[58%] flex-col items-start gap-0.5 ${className}`}>
+    <span className={`pointer-events-none absolute z-20 flex max-w-[calc(100%-0.75rem)] flex-col items-start gap-0.5 ${className}`}>
       {features.map((feature) => (
-        <FeaturePill key={feature} feature={feature} compact={compact} />
+        <FeaturePill key={feature} feature={feature} />
       ))}
     </span>
   );
