@@ -8,20 +8,28 @@ function coverUrl(image: { url?: string } | undefined): { url: string } | undefi
   return { url };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function mapIgdbBasicRecord(record: any): IgdbBasicGame | null {
-  if (!record?.id || !record?.name) return null;
-  const platforms = (record.platforms ?? [])
-    .map((platform: { name?: string }) => platform?.name)
-    .filter((name: string | undefined): name is string => typeof name === "string" && name.length > 0)
-    .map((name: string) => resolveIgdbPlatform(name).variant || name.trim());
-  const releaseYear = typeof record.first_release_date === "number" && Number.isFinite(record.first_release_date)
-    ? new Date(record.first_release_date * 1000).getUTCFullYear()
+export function mapIgdbBasicRecord(record: unknown): IgdbBasicGame | null {
+  if (!record || typeof record !== "object") return null;
+  const raw = record as {
+    id?: unknown;
+    name?: unknown;
+    platforms?: { name?: string }[] | null;
+    first_release_date?: unknown;
+    cover?: { url?: string } | null;
+  };
+  if (!raw.id || typeof raw.name !== "string") return null;
+  const platforms = (raw.platforms ?? [])
+    .map((platform) => platform?.name)
+    .filter((name): name is string => typeof name === "string" && name.length > 0)
+    .map((name) => resolveIgdbPlatform(name).variant || name.trim());
+  const releaseYear = typeof raw.first_release_date === "number" && Number.isFinite(raw.first_release_date)
+    ? new Date(raw.first_release_date * 1000).getUTCFullYear()
     : undefined;
+  const cover = coverUrl(raw.cover ?? undefined);
   return {
-    id: String(record.id),
-    title: record.name,
-    ...(coverUrl(record.cover) ? { cover: coverUrl(record.cover) } : {}),
+    id: String(raw.id),
+    title: raw.name,
+    ...(cover ? { cover } : {}),
     ...(releaseYear != null ? { releaseYear } : {}),
     ...(platforms.length > 0 ? { platforms } : {}),
   };
