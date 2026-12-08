@@ -1,0 +1,55 @@
+name: PlayStation deals snapshot refresh
+
+# The committed public/catalog/playstation-deals-snapshot.json is the primary data source
+# of the /deals PlayStation tab. This job refreshes it from the live PlayStation Store; each
+# commit to main triggers one Vercel production deploy (4 per day at this schedule), so the
+# refreshed data reaches production without any Next.js Data Cache writes.
+# No secrets are used: the PlayStation Store category grid is public.
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: playstation-deals-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run playstation-deals:snapshot
+      - name: Commit and push refreshed snapshot
+        run: |
+          if git diff --quiet -- public/catalog/playstation-deals-snapshot.json; then
+            echo "PlayStation deals snapshot is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/catalog/playstation-deals-snapshot.json
+          git commit -m "chore: refresh PlayStation deals snapshot"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "Pushed refreshed PlayStation deals snapshot."
+              exit 0
+            fi
+            echo "Pull/push attempt $attempt was rejected; retrying."
+            sleep 5
+          done
+          echo "Failed to push the refreshed snapshot after 3 attempts."
+          exit 1

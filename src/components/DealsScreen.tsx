@@ -14,6 +14,7 @@ import {
   formatDroppedFiltersNote,
   type DealPublisherOption,
 } from "@/data/deals-publishers";
+import { buildPlayStationDealsStatusLine, formatDealsTimeAmsterdam } from "@/data/deals-status-line";
 import type { PlayStationDeal, PlayStationDealsPayload } from "@/data/playstation-deals-types";
 import {
   filterPlayStationDeals,
@@ -44,13 +45,6 @@ interface DealsScreenProps {
 
 const DEALS_PAGE_SIZE = 48;
 const NEW_BATCH_EAGER_COVERS = 6;
-
-function formatUpdatedNl(iso: string | undefined | null): string | null {
-  if (iso == null) return null;
-  const parsed = Date.parse(iso);
-  if (!Number.isFinite(parsed)) return null;
-  return new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
-}
 
 const XBOX_SOURCE_LABEL: Record<XboxDealsPayload["source"], string> = {
   "microsoft-reco": "Microsoft Recommendations API",
@@ -174,15 +168,10 @@ export default function DealsScreen({
   );
 
   const title = platform === "ps" ? "PlayStation deals" : "Xbox deals";
-  const subtitle = platform === "ps"
-    ? "Live PlayStation Store NL deals"
-    : "Live Microsoft Store NL deals (EUR).";
+  const subtitle = "Live Microsoft Store NL deals (EUR).";
+  const psStatusLine = platform === "ps" ? buildPlayStationDealsStatusLine(playstation) : null;
 
-  const updatedLabel = formatUpdatedNl(
-    platform === "ps" && playstation.status === "cached" && playstation.lastUpdated
-      ? playstation.lastUpdated
-      : payload.updatedAt,
-  );
+  const updatedLabel = formatDealsTimeAmsterdam(payload.updatedAt);
 
   const emptyMessage = (() => {
     if (psUnavailable) return null;
@@ -225,7 +214,7 @@ export default function DealsScreen({
                 <>
                   , last updated{" "}
                   <time dateTime={playstation.lastUpdated ?? playstation.updatedAt}>
-                    {formatUpdatedNl(playstation.lastUpdated ?? playstation.updatedAt) ?? "unknown"}
+                    {formatDealsTimeAmsterdam(playstation.lastUpdated ?? playstation.updatedAt) ?? "unknown"}
                   </time>
                 </>
               ) : null}
@@ -233,27 +222,33 @@ export default function DealsScreen({
             </p>
           ) : (
             <p className="max-w-3xl text-sm leading-5 text-muted sm:min-h-10">
-              {subtitle}
-              {updatedLabel ? (
+              {platform === "ps" && psStatusLine ? (
                 <>
-                  {" · "}
-                  Last updated{" "}
-                  <time dateTime={payload.updatedAt}>{updatedLabel}</time>
+                  {psStatusLine.before}
+                  {psStatusLine.label ? (
+                    <time dateTime={psStatusLine.dateTime ?? undefined}>{psStatusLine.label}</time>
+                  ) : null}
+                  {psStatusLine.after}
                 </>
-              ) : null}
-              {platform === "xbox" ? (
+              ) : (
                 <>
-                  {" · "}
-                  Source: {XBOX_SOURCE_LABEL[xbox.source]}
-                  {xbox.error ? ` · ${xbox.error}` : ""}
+                  {subtitle}
+                  {updatedLabel ? (
+                    <>
+                      {" · "}
+                      Last updated{" "}
+                      <time dateTime={payload.updatedAt}>{updatedLabel}</time>
+                    </>
+                  ) : null}
+                  {platform === "xbox" ? (
+                    <>
+                      {" · "}
+                      Source: {XBOX_SOURCE_LABEL[xbox.source]}
+                      {xbox.error ? ` · ${xbox.error}` : ""}
+                    </>
+                  ) : null}
                 </>
-              ) : playstation.status === "cached" ? (
-                <>
-                  {" · "}
-                  Cached snapshot
-                  {playstation.error ? ` · ${playstation.error}` : ""}
-                </>
-              ) : null}
+              )}
             </p>
           )}
         </header>
