@@ -75,8 +75,8 @@ export function playStationDealsFallbackFromError(error: unknown): PlayStationDe
 /** Live fetch for `unstable_cache`; throws on failure so the data cache keeps the last good entry. */
 export async function fetchPlayStationDealsLive(): Promise<PlayStationDealsPayload> {
   const gameIdByStoreId = buildPlayStationStoreIdGameIndex();
-  const categoryId = await fetchDealsCategoryId(REVALIDATE_SECONDS);
-  const pages = await fetchAllDealsGridPages(categoryId, REVALIDATE_SECONDS);
+  const categoryId = await fetchDealsCategoryId();
+  const pages = await fetchAllDealsGridPages(categoryId);
   const deals = pages.flatMap((page) => playStationDealsFromCategoryGrid(page, gameIdByStoreId));
   const updatedAt = new Date().toISOString();
   return {
