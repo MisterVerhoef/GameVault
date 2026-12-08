@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
     "/publisher/[id]": [gamesIndexInclude],
     "/franchise/[id]": [gamesIndexInclude],
     "/collection/[id]": [gamesIndexInclude],
-    "/deals": [gamesIndexInclude],
+    "/deals": [gamesIndexInclude, "./public/catalog/playstation-deals-snapshot.json"],
     "/": ["./public/catalog/browse-index.json", "./public/catalog/search-index.json"],
     "/vault": ["./public/catalog/browse-index.json"],
     "/lists": ["./public/catalog/browse-index.json"],
