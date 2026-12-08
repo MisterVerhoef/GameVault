@@ -17,6 +17,7 @@ const {
 const {
   buildPopularCatalogQuery,
   buildRecentCatalogQuery,
+  buildIgdbPublisherGamesQuery,
   dedupeIgdbGamesLastWins,
   mergeIgdbGamesPreferPrimary,
   paginateIgdbQuery,
@@ -27,6 +28,9 @@ const {
   DEFAULT_IGDB_RECENT_LIMIT,
   DEFAULT_IGDB_RECENT_PAGES,
 } = loadTsModule("src/lib/igdb/catalog-sync-selection.ts");
+const { igdbExcludedGameTypeClause, IGDB_LIVE_SEARCH_EXCLUDED_GAME_TYPES } = loadTsModule(
+  "src/lib/igdb/search-hit-types.ts",
+);
 
 test("normalizeIgdbQuery collapses whitespace and lowercases", () => {
   assert.equal(normalizeIgdbQuery("  Foo\tBAR  "), "foo bar");
@@ -55,6 +59,18 @@ test("LruCache evicts oldest entries", () => {
   assert.equal(cache.has("a"), true);
   assert.equal(cache.has("b"), false);
   assert.equal(cache.has("c"), true);
+});
+
+test("publisher games query reuses the excluded game_type clause", () => {
+  const clause = igdbExcludedGameTypeClause();
+  const body = buildIgdbPublisherGamesQuery("4242", 500);
+  assert.ok(body.includes(clause));
+  assert.ok(body.includes("involved_companies.company = 4242"));
+  assert.equal(body.includes("category ="), false);
+  const ids = clause.match(/\d+/g).map(Number);
+  assert.deepEqual([...IGDB_LIVE_SEARCH_EXCLUDED_GAME_TYPES], ids);
+  assert.throws(() => buildIgdbPublisherGamesQuery("12; fields", 10), /digits/);
+  assert.throws(() => buildIgdbPublisherGamesQuery("12", 0), /limit/);
 });
 
 test("buildIgdbSearchBody uses game_type filter and escapes quotes", () => {
