@@ -14,6 +14,7 @@ const { guideLinks } = loadTsModule("src/data/websites.ts");
 const { formatCountLabel, formatPlayTime, formatReleaseDay, multiplayerPhrases } = loadTsModule("src/data/game-facts.ts");
 const { gameIsPlatformExclusive, gameMatchesPlatformVariant, isPcPlatformBrowse, resolveIgdbPlatform } = loadTsModule("src/data/platforms.ts");
 const { browseQuery, gameMatchesGenre } = loadTsModule("src/data/browse.ts");
+const { expandBrowseCover } = loadTsModule("src/data/browse-cover.ts");
 const { collapsedLineCount, visibleLineCount } = loadTsModule("src/components/description-clamp.ts");
 const { collectDownloadableIds, partitionDownloadableContent } = loadTsModule("src/data/downloadable.ts");
 const { matchesSearchTerms } = loadTsModule("src/data/search-terms.ts");
@@ -679,12 +680,23 @@ test("browse index stays a light card catalogue", () => {
   const bytes = readFileSync(path.join(root, "public", "catalog", "browse-index.json")).length;
   assert.ok(bytes < 2_500_000, `browse index is ${bytes} bytes`);
 
+  const coverBigPattern = /^https:\/\/images\.igdb\.com\/igdb\/image\/upload\/t_cover_big\/[A-Za-z0-9_-]+\.jpg$/;
+  for (const card of browse.games) {
+    assert.equal(
+      typeof card.cover === "string" && coverBigPattern.test(card.cover),
+      false,
+      `browse record ${card.id} still stores a full IGDB t_cover_big URL in cover`,
+    );
+  }
+
   const byId = new Map(browse.games.map((game) => [game.id, game]));
   const downloadable = collectDownloadableIds(catalogue.games);
   for (const game of catalogue.games) {
     const card = byId.get(game.id);
     assert.equal(Boolean(card.downloadable), downloadable.has(game.id));
     assert.equal(Boolean(card.multiplayer), gameMatchesGenre(game, "multiplayer"));
+    const expectedCover = game.cover?.url?.replace(/\/t_[^/]+\//, "/t_cover_big/");
+    assert.equal(expandBrowseCover(card), expectedCover, `browse cover mismatch for ${game.id}`);
   }
 });
 

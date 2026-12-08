@@ -5,6 +5,7 @@ import { gamesIndexPath } from "./catalogue-paths.mjs";
 import { loadTsModule } from "./load-ts-module.mjs";
 
 const { criticScore, gameMatchesGenre, releaseOnForGame } = loadTsModule("src/data/browse.ts");
+const { compactBrowseCover } = loadTsModule("src/data/browse-cover.ts");
 const { collectDownloadableIds } = loadTsModule("src/data/downloadable.ts");
 const { toReleaseDateRecord } = loadTsModule("src/data/release-calendar.ts");
 
@@ -65,7 +66,7 @@ const browseGames = catalogue.games.map((game) => {
     platforms: game.platforms,
   };
   const cover = coverUrl(game.cover?.url);
-  if (cover) record.cover = cover;
+  if (cover) Object.assign(record, compactBrowseCover(cover));
   if (game.releaseYear != null) record.releaseYear = game.releaseYear;
   const releaseOn = releaseOnForGame(game);
   if (releaseOn) record.releaseOn = releaseOn;

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadTsModule } from "../scripts/load-ts-module.mjs";
+import { normalizeIgdbExport } from "../scripts/providers/igdb.mjs";
 
+const { releaseOnForGame } = loadTsModule("src/data/browse.ts");
+const { normalizeExternalGame } = loadTsModule("src/data/catalogue.ts");
 const {
   addMonths,
   buildReleaseCalendar,
@@ -194,4 +197,47 @@ test("year-only groups wait until today is known and skip past years", () => {
   assert.equal(waiting.days.find((day) => day.date === "2026-10-28").isToday, false);
   const future = calendar({ today: "2027-01-01" });
   assert.deepEqual(future.undatedGroups.map((group) => group.year), [2027]);
+});
+
+test("releaseOnForGame ignores a stray updatedAt on its input", () => {
+  assert.equal(
+    releaseOnForGame({
+      id: "dated",
+      releaseYear: 2026,
+      updatedAt: "2026-12-07",
+      releases: [{ platform: "PC", date: "2026-03-02" }],
+    }),
+    "2026-03-02",
+  );
+  assert.equal(
+    releaseOnForGame({ id: "year-only", releaseYear: 2026, updatedAt: "2026-12-07" }),
+    "2026",
+  );
+});
+
+test("import normalisation takes releases and releaseYear from the record, not from updatedAt", () => {
+  const importDay = "2026-12-07";
+  const recordDay = Math.floor(Date.UTC(2026, 2, 2) / 1000);
+  const [mapped] = normalizeIgdbExport([
+    {
+      id: 999001,
+      name: "Import Date Guard",
+      slug: "import-date-guard",
+      platforms: [{ id: 6, name: "PC (Microsoft Windows)" }],
+      first_release_date: recordDay,
+      release_dates: [
+        {
+          date: recordDay,
+          human: "Mar 02, 2026",
+          platform: { id: 6, name: "PC (Microsoft Windows)" },
+          release_region: { region: "worldwide" },
+        },
+      ],
+    },
+  ]);
+  const game = normalizeExternalGame(mapped, "igdb", importDay);
+  assert.equal(game.updatedAt, importDay);
+  assert.equal(game.releaseYear, 2026);
+  assert.deepEqual(game.releases, [{ platform: "Windows", date: "2026-03-02" }]);
+  assert.equal(releaseOnForGame(game), "2026-03-02");
 });
