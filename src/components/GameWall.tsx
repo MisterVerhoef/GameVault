@@ -248,7 +248,7 @@ function CoverGrid({
   return (
     <div
       ref={gridRef}
-      className="px-4 sm:px-6 lg:px-8"
+      className="gv-layout-container"
       style={{ overflowAnchor: "none" }}
       onFocus={rovingSearchCards ? roving.onFocus : undefined}
     >
@@ -353,7 +353,7 @@ export default function GameWall({
 
   return (
     <section aria-labelledby="game-wall-heading" className="mb-10">
-      <div className="mb-4 flex flex-col gap-2 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+      <div className="gv-layout-container mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <HeadingTag
             id="game-wall-heading"
@@ -387,14 +387,14 @@ export default function GameWall({
       </div>
 
       {total === 0 && !skeletonOnly ? (
-        <p className="mx-auto max-w-[1920px] px-4 text-sm text-muted sm:px-6 lg:px-8">
+        <p className="gv-layout-container text-sm text-muted">
           No games in the catalogue match {emptyLabel ?? title}.
         </p>
       ) : split ? (
         <div className="flex flex-col gap-10">
           {split.map((section) => (
             <section key={section.id} aria-labelledby={`game-wall-${section.id}`} className="border-t border-white/10 pt-8 first:border-t-0 first:pt-0">
-              <div className="mb-4 px-4 sm:px-6 lg:px-8">
+              <div className="gv-layout-container mb-4">
                 <h2 id={`game-wall-${section.id}`} className="text-lg font-bold tracking-tight text-foreground">
                   {section.title}
                 </h2>

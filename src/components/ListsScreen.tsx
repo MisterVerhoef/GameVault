@@ -148,7 +148,7 @@ export default function ListsScreen() {
       <a href="#lists-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-accent focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white">Skip to content</a>
       <Navbar />
       <div className="border-b border-white/5 bg-background/80">
-        <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="gv-layout-container flex h-14 items-center gap-4">
           {requestedId && (
             <Link href="/lists" aria-label="Back to lists" className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-muted transition hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent md:h-9 md:w-9">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
@@ -159,7 +159,7 @@ export default function ListsScreen() {
         </div>
       </div>
 
-      <main id="lists-content" tabIndex={-1} className="mx-auto w-full max-w-[1920px] flex-1 scroll-mt-20 px-4 py-8 focus:outline-none sm:px-6 lg:px-8">
+      <main id="lists-content" tabIndex={-1} className="gv-layout-container flex-1 scroll-mt-20 py-8 focus:outline-none">
         <span className="sr-only" aria-live="polite">{announcement}</span>
         {!ready || (!catalogue && !failed) ? (
           <p className="text-sm text-muted">Loading your lists…</p>

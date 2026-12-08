@@ -629,7 +629,7 @@ export default function ReleaseCalendarScreen() {
       </a>
       <Navbar />
       <div className="border-b border-white/5 bg-background/80">
-        <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="gv-layout-container flex h-14 items-center gap-4">
           <Link
             href="/"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-muted transition hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent md:h-9 md:w-9"
@@ -653,7 +653,7 @@ export default function ReleaseCalendarScreen() {
         </div>
       </div>
 
-      <main id="calendar-content" tabIndex={-1} className="mx-auto w-full max-w-[1920px] flex-1 scroll-mt-20 px-4 py-8 focus:outline-none sm:px-6 lg:px-8">
+      <main id="calendar-content" tabIndex={-1} className="gv-layout-container flex-1 scroll-mt-20 py-8 focus:outline-none">
         {catalogueFailed ? (
           <p className="text-sm calendar-meta" role="status">The game catalogue could not be loaded.</p>
         ) : waiting || !model ? (
