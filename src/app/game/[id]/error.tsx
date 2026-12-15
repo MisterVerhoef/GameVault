@@ -56,6 +56,12 @@ export default function GameDetailError({
               Try again
             </button>
             <Link
+              href="/?search="
+              className="rounded-lg bg-card px-5 py-3 text-sm font-semibold text-foreground ring-1 ring-black/10 transition hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:ring-white/10"
+            >
+              Search games
+            </Link>
+            <Link
               href="/vault"
               className="rounded-lg bg-card px-5 py-3 text-sm font-semibold text-foreground ring-1 ring-black/10 transition hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:ring-white/10"
             >
