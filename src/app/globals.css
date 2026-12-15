@@ -202,3 +202,27 @@ html.gv-url-search .gv-url-search-fallback {
 html.gv-url-search .gv-home-default-fallback {
   display: none;
 }
+
+/* gv-139-01: reserve space for the first rows of search results so the footer
+   stays below the fold until real cards paint (desktop was ~0.15 CLS). */
+html.gv-url-search .gv-url-search-fallback .gv-search-skeleton-grid-host,
+html.gv-url-search .gv-search-pending-wall .gv-search-skeleton-grid-host {
+  min-height: 38rem;
+}
+
+@media (min-width: 1280px) {
+  html.gv-url-search .gv-url-search-fallback .gv-search-skeleton-grid-host,
+  html.gv-url-search .gv-search-pending-wall .gv-search-skeleton-grid-host {
+    min-height: 42rem;
+  }
+}
+
+html.gv-url-search .gv-search-pending-wall [id="game-wall-heading"] {
+  min-height: 2.75rem;
+}
+
+@media (min-width: 640px) {
+  html.gv-url-search .gv-search-pending-wall [id="game-wall-heading"] {
+    min-height: 3rem;
+  }
+}

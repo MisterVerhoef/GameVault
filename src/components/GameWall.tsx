@@ -17,6 +17,29 @@ import { showGenericCloudBadge } from "@/data/card-cloud";
 const PAGE_SIZE = 48;
 /** Title block plus the grid's vertical gap, added under each cover. */
 const CELL_EXTRA = 48;
+/** Pre-rendered skeleton tiles for URL search (SSR) and a floor for live search walls. */
+export const SEARCH_WALL_SKELETON_SSR_COUNT = PAGE_SIZE;
+
+function skeletonTilesToClearFooter(): number {
+  if (typeof window === "undefined") return SEARCH_WALL_SKELETON_SSR_COUNT;
+  const columns = columnCount();
+  const gap = window.matchMedia("(min-width: 640px)").matches ? 12 : 8;
+  const horizontalPad =
+    window.matchMedia("(min-width: 1024px)").matches
+      ? 64
+      : window.matchMedia("(min-width: 640px)").matches
+        ? 48
+        : 32;
+  const contentWidth = Math.max(0, window.innerWidth - horizontalPad);
+  const cellWidth = columns > 0 ? (contentWidth - gap * (columns - 1)) / columns : contentWidth;
+  const rowStride = cellWidth * (4 / 3) + CELL_EXTRA;
+  const rowsBelowFold = Math.ceil(Math.max(0, window.innerHeight - 220) / rowStride);
+  return Math.max(SEARCH_WALL_SKELETON_SSR_COUNT, rowsBelowFold * columns);
+}
+
+export function searchWallSkeletonCount(catalogueMatches = 0): number {
+  return Math.max(catalogueMatches, skeletonTilesToClearFooter());
+}
 
 export interface GameWallSection {
   id: string;
@@ -201,14 +224,15 @@ function CoverGrid({
       const contentWidth = Math.max(0, host.clientWidth - horizontalPad);
       const cellWidth = columns > 0 ? (contentWidth - gap * (columns - 1)) / columns : contentWidth;
       const rowStride = cellWidth * (4 / 3) + CELL_EXTRA;
-      const rowCount = Math.ceil(games.length / columns);
+      const layoutLength = skeletonOnly ? pendingSkeletons : games.length;
+      const rowCount = Math.ceil(layoutLength / columns);
       const top = host.getBoundingClientRect().top;
       const startRow = Math.max(0, Math.floor(-top / rowStride) - 2);
       const endRow = Math.min(rowCount, Math.ceil((-top + window.innerHeight) / rowStride) + 2);
       const next: GridWindow = {
         columns,
         start: startRow * columns,
-        end: Math.min(games.length, endRow * columns),
+        end: Math.min(layoutLength, endRow * columns),
         padTop: startRow * rowStride,
         padBottom: Math.max(0, (rowCount - endRow) * rowStride),
       };
@@ -245,18 +269,24 @@ function CoverGrid({
 
   const shown = skeletonOnly ? [] : gridWindow ? games.slice(gridWindow.start, gridWindow.end) : fallback;
   const columnsClass = gridWindow ? undefined : "grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 2xl:grid-cols-12";
+  const skeletonSlice =
+    skeletonOnly && pendingSkeletons > 0
+      ? gridWindow
+        ? { start: gridWindow.start, count: Math.max(0, Math.min(pendingSkeletons, gridWindow.end) - gridWindow.start) }
+        : { start: 0, count: pendingSkeletons }
+      : null;
 
   return (
     <div
       ref={gridRef}
-      className="px-4 sm:px-6 lg:px-8"
+      className={`px-4 sm:px-6 lg:px-8${skeletonOnly ? " gv-search-skeleton-grid-host" : ""}`}
       style={{ overflowAnchor: "none" }}
       onFocus={rovingSearchCards ? roving.onFocus : undefined}
     >
       {gridWindow && gridWindow.padTop > 0 ? <div style={{ height: gridWindow.padTop }} /> : null}
       <ul
         className={`grid gap-x-2 gap-y-3 sm:gap-x-3 ${columnsClass ?? ""}`}
-        style={gridWindow && !skeletonOnly ? { gridTemplateColumns: `repeat(${gridWindow.columns}, minmax(0, 1fr))` } : undefined}
+        style={gridWindow ? { gridTemplateColumns: `repeat(${gridWindow.columns}, minmax(0, 1fr))` } : undefined}
       >
         {shown.map((game) => {
           const label = searchCardLabel(game, games);
@@ -304,11 +334,15 @@ function CoverGrid({
             </li>
           );
         })}
-        {pendingSkeletons > 0 && (skeletonOnly || !gridWindow || gridWindow.end >= games.length)
-          ? Array.from({ length: pendingSkeletons }).map((_, index) => (
-              <CoverSkeleton key={`pending-${index}`} reducedMotion={reducedMotion} />
+        {skeletonSlice
+          ? Array.from({ length: skeletonSlice.count }).map((_, index) => (
+              <CoverSkeleton key={`pending-${skeletonSlice.start + index}`} reducedMotion={reducedMotion} />
             ))
-          : null}
+          : pendingSkeletons > 0 && (!gridWindow || gridWindow.end >= games.length)
+            ? Array.from({ length: pendingSkeletons }).map((_, index) => (
+                <CoverSkeleton key={`pending-${index}`} reducedMotion={reducedMotion} />
+              ))
+            : null}
       </ul>
       {gridWindow && gridWindow.padBottom > 0 ? <div style={{ height: gridWindow.padBottom }} /> : null}
     </div>
@@ -337,9 +371,12 @@ export default function GameWall({
 }: GameWallProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const pendingSkeletons =
+  const rawPendingSkeletons =
     liveSearchLoading && liveSearchShowSkeletons ? liveSearchSkeletonCount : 0;
-  const skeletonOnly = pendingSkeletons > 0 && games.length === 0;
+  const skeletonOnly = rawPendingSkeletons > 0 && games.length === 0;
+  const pendingSkeletons = skeletonOnly
+    ? searchWallSkeletonCount(liveSearchExpectedCount ?? rawPendingSkeletons)
+    : rawPendingSkeletons;
   const split = !skeletonOnly && sections && sections.length > 0 ? sections : null;
   const total = split
     ? split.reduce((count, section) => count + section.games.length, 0)
@@ -354,7 +391,10 @@ export default function GameWall({
   }, [resetKey, focusTitle]);
 
   return (
-    <section aria-labelledby="game-wall-heading" className="mb-10">
+    <section
+      aria-labelledby="game-wall-heading"
+      className={skeletonOnly ? "gv-search-pending-wall mb-10" : "mb-10"}
+    >
       <div className="mb-4 flex flex-col gap-2 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
         <div>
           <HeadingTag

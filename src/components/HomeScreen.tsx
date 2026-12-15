@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import GameRow from "@/components/GameRow";
-import GameWall from "@/components/GameWall";
+import GameWall, { SEARCH_WALL_SKELETON_SSR_COUNT, searchWallSkeletonCount } from "@/components/GameWall";
 import { useLibrary } from "@/context/LibraryContext";
 import { browseQuery, type GenreSort } from "@/data/browse";
 import { useBrowseCatalogue } from "@/data/load-browse-catalogue";
@@ -16,6 +16,36 @@ import {
   type LibraryView,
 } from "@/data/library-view";
 import { useIgdbLiveSearch } from "@/data/use-igdb-live-search";
+
+function liveSearchSearchingStatus() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span
+        className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted border-t-transparent"
+        aria-hidden="true"
+      />
+      Searching…
+    </span>
+  );
+}
+
+function buildPendingSearchView(initialView: LibraryView, term: string): LibraryView {
+  const trimmed = term.trim();
+  return {
+    ...initialView,
+    query: { ...initialView.query, search: trimmed },
+    searching: true,
+    trimmedSearch: trimmed,
+    wall: {
+      key: `search:${trimmed}:pending`,
+      title: trimmed.length > 0 ? `Search results for "${trimmed}"` : "Search results",
+      games: [],
+      backHref: "/",
+      backLabel: "All games",
+      emptyLabel: trimmed.length > 0 ? `"${trimmed}"` : "your search",
+    },
+  };
+}
 
 function HomeMainBody({
   view,
@@ -85,17 +115,7 @@ function HomeMainBody({
             liveSearchSkeletonCount={hybridSearchSkeletonCount}
             liveSearchExpectedCount={hybridSearchExpectedCount}
             rovingSearchCards={rovingSearchCards}
-            liveSearchStatus={
-              showSkeletons ? (
-                <span className="inline-flex items-center gap-2">
-                  <span
-                    className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted border-t-transparent"
-                    aria-hidden="true"
-                  />
-                  Searching…
-                </span>
-              ) : null
-            }
+            liveSearchStatus={showSkeletons ? liveSearchSearchingStatus() : null}
           />
         </>
       ) : (
@@ -185,20 +205,8 @@ function HomeMain({
   // client render instead.
   const pendingSearchTerm = liveQuery.search.trim();
   const showSearchPending = queryDirty && !searchReady && pendingSearchTerm.length > 0;
-  const pendingSearchView: LibraryView = {
-    ...initialView,
-    query: liveQuery,
-    searching: true,
-    trimmedSearch: pendingSearchTerm,
-    wall: {
-      key: `search:${pendingSearchTerm}:pending`,
-      title: `Search results for "${pendingSearchTerm}"`,
-      games: [],
-      backHref: "/",
-      backLabel: "All games",
-      emptyLabel: `"${pendingSearchTerm}"`,
-    },
-  };
+  const pendingSearchView = buildPendingSearchView(initialView, pendingSearchTerm);
+  pendingSearchView.query = liveQuery;
   const view =
     showSearchPending
       ? pendingSearchView
@@ -252,9 +260,11 @@ function HomeMain({
       wallSections={wallSections}
       hybridSearchLoading={hybridSearch.loading}
       hybridSearchShowSkeletons={hybridSearch.showSkeletons}
-      hybridSearchSkeletonCount={hybridSearch.skeletonCount}
+      hybridSearchSkeletonCount={searchWallSkeletonCount(hybridSearch.skeletonCount)}
       hybridSearchExpectedCount={
-        hybridSearchActive && !hybridSearch.resultsReady ? hybridSearch.catalogueMatchCount : undefined
+        hybridSearchActive && !hybridSearch.resultsReady
+          ? searchWallSkeletonCount(hybridSearch.catalogueMatchCount)
+          : undefined
       }
       searchPending={showSearchPending}
       rovingSearchCards={hybridSearchActive}
@@ -269,6 +279,8 @@ function HomeMain({
  * the results skeleton paints first and the default hero is never shown.
  */
 function HomeSuspenseFallback({ initialView }: { initialView: LibraryView }) {
+  const urlSearchPending = buildPendingSearchView(initialView, "");
+  const urlSearchSkeletonCount = SEARCH_WALL_SKELETON_SSR_COUNT;
   return (
     <>
       <div className="gv-home-default-fallback">
@@ -287,33 +299,21 @@ function HomeSuspenseFallback({ initialView }: { initialView: LibraryView }) {
         />
       </div>
       <div className="gv-url-search-fallback">
-        <main id="main-content" tabIndex={-1} className="flex-1 scroll-mt-20 focus:outline-none">
-          <p
-            className="mx-auto max-w-[1920px] px-4 pt-4 text-sm text-muted sm:px-6 lg:px-8"
-            role="status"
-          >
-            Searching the catalogue.
-          </p>
-          <GameWall
-            key="url-search-fallback"
-            title="Search results"
-            games={[]}
-            resetKey="url-search-fallback"
-            focusTitle={false}
-            liveSearchLoading
-            liveSearchShowSkeletons
-            liveSearchSkeletonCount={8}
-            liveSearchStatus={
-              <span className="inline-flex items-center gap-2">
-                <span
-                  className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted border-t-transparent"
-                  aria-hidden="true"
-                />
-                Searching…
-              </span>
-            }
-          />
-        </main>
+        <HomeMainBody
+          view={urlSearchPending}
+          queryDirty
+          catalogueFailed={false}
+          catalogueReady={false}
+          genreSort={false}
+          onSortChange={() => {}}
+          wallGames={[]}
+          wallSections={undefined}
+          hybridSearchLoading
+          hybridSearchShowSkeletons
+          hybridSearchSkeletonCount={urlSearchSkeletonCount}
+          hybridSearchExpectedCount={urlSearchSkeletonCount}
+          searchPending
+        />
       </div>
     </>
   );
