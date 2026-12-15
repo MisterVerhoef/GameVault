@@ -5,8 +5,12 @@ import { buildPlayStationStoreIdGameIndex } from "./playstation-deals-match";
 import { playStationDealsFromCategoryGrid } from "./playstation-deals-normalize";
 import type { PlayStationDealsPayload } from "./playstation-deals-types";
 
-/** A committed snapshot older than this is NOT current and must not be presented as live. */
-export const PS_DEALS_MAX_AGE_MS = 13 * 60 * 60 * 1000;
+/**
+ * A committed snapshot older than this is NOT current and must not be presented as live.
+ * The snapshot workflow refreshes once a day, so 26h (daily snapshot + 2h slack) keeps a
+ * daily snapshot fresh and never triggers live fetches.
+ */
+export const PS_DEALS_MAX_AGE_MS = 26 * 60 * 60 * 1000;
 /** Hard timeout for a single live PlayStation Store fetch. */
 export const PS_LIVE_FETCH_TIMEOUT_MS = 20_000;
 /** In-memory reuse window for a successful live fetch. */
