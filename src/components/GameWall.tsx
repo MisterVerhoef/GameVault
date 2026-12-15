@@ -267,6 +267,7 @@ function CoverGrid({
             <li key={game.id} className="min-w-0">
               <Link
                 href={`/game/${game.id}`}
+                prefetch={false}
                 className="group block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label={searchCardAccessibleName(game, label)}
               >

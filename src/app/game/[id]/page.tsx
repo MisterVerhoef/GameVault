@@ -718,6 +718,7 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
                 <li key={variant.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <Link
                     href={`/game/${variant.id}`}
+                    prefetch={false}
                     className="font-medium text-foreground transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {variant.title}
