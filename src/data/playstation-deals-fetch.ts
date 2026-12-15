@@ -70,8 +70,12 @@ function readE2eFixtureFile(variant: "smoke" | "unavailable"): PlayStationDealsP
   }
 }
 
-function resolveE2eFixtureVariant(override: string | undefined): "smoke" | "unavailable" {
-  return override === "unavailable" ? "unavailable" : "smoke";
+/** E2E fixture variant selected purely by env var (see playwright.config.mjs webServer env). */
+function e2eFixtureVariant(): "smoke" | "unavailable" | null {
+  const value = process.env.GAMEVAULT_E2E_PLAYSTATION_DEALS;
+  if (value === "unavailable") return "unavailable";
+  if (value === "1") return "smoke";
+  return null;
 }
 
 export function readPlayStationDealsSnapshot(): PlayStationDealsSnapshotFile | null {
@@ -204,9 +208,10 @@ async function runTimeBoxedLiveFetch(
   }
 }
 
-export async function getPlayStationDeals(e2eFixtureOverride?: string): Promise<PlayStationDealsPayload> {
-  if (process.env.GAMEVAULT_E2E_PLAYSTATION_DEALS === "1") {
-    const fixture = readE2eFixtureFile(resolveE2eFixtureVariant(e2eFixtureOverride));
+export async function getPlayStationDeals(): Promise<PlayStationDealsPayload> {
+  const variant = e2eFixtureVariant();
+  if (variant) {
+    const fixture = readE2eFixtureFile(variant);
     if (fixture) return fixture;
   }
 

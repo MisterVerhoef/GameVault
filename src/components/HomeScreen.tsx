@@ -244,6 +244,23 @@ export default function HomeScreen({
 }) {
   const [draftSearch, setDraftSearch] = useState(initialView.query.search);
   const [prepareSearch, setPrepareSearch] = useState(false);
+  // "/" is static, so the server-passed prop is a build-time value; ask the
+  // server at runtime whether live IGDB search is configured.
+  const [liveIgdbEnabled, setLiveIgdbEnabled] = useState(igdbLiveEnabled);
+  useEffect(() => {
+    // Production builds with IGDB credentials already know it is enabled: no extra request.
+    if (igdbLiveEnabled) return;
+    let cancelled = false;
+    fetch("/api/igdb/live-enabled")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { enabled?: boolean } | null) => {
+        if (!cancelled && data?.enabled) setLiveIgdbEnabled(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [igdbLiveEnabled]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -282,7 +299,7 @@ export default function HomeScreen({
           draftSearch={draftSearch}
           setDraftSearch={setDraftSearch}
           prepareSearch={prepareSearch}
-          igdbLiveEnabled={igdbLiveEnabled}
+          igdbLiveEnabled={liveIgdbEnabled}
         />
       </Suspense>
 
