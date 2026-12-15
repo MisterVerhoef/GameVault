@@ -187,3 +187,18 @@ button[data-roving-card]:focus-visible > [data-focus-ring],
 a[data-roving-card]:focus-visible > [data-focus-ring] {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
+
+/* gv-139-01: on a direct load of /?search=… or /?q=…, a pre-paint inline
+   script flags html.gv-url-search so the home results skeleton is the first
+   paint and the default hero fallback is never shown. */
+.gv-url-search-fallback {
+  display: none;
+}
+
+html.gv-url-search .gv-url-search-fallback {
+  display: block;
+}
+
+html.gv-url-search .gv-home-default-fallback {
+  display: none;
+}

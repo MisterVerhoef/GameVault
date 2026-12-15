@@ -59,6 +59,17 @@ const lookupFailureCache = new TtlCache<true>({
   missTtlMs: 30_000,
   maxEntries: 512,
 });
+/**
+ * Confirmed "IGDB answered OK with zero results" misses for the /game/[id]
+ * lookup. Kept separate from {@link liveGameCache} because that cache also
+ * holds nulls written by transient failures, which must never become a
+ * definitive not-found (ISR would cache the 404 for a day).
+ */
+const lookupNotFoundCache = new TtlCache<true>({
+  hitTtlMs: 60_000,
+  missTtlMs: 60_000,
+  maxEntries: 512,
+});
 const LIVE_GAME_CACHE_SECONDS = 86_400;
 
 const IGDB_BATCH_LIMIT = 500;
@@ -396,7 +407,10 @@ async function fetchIgdbGameByIdServerCached(id: string): Promise<Game | null> {
     value = await fetchIgdbGameByIdUncached(id);
   }
 
-  liveGameCache.set(id, value, value !== null);
+  // Only memoize confirmed hits: a null here can be a transient failure
+  // swallowed by fetchIgdbGameByIdUncached, and caching it would poison
+  // fetchIgdbGameLookup into reporting "not-found" for a failing IGDB.
+  if (value !== null) liveGameCache.set(id, value, true);
   return value;
 }
 
@@ -443,7 +457,13 @@ async function fetchIgdbGameLookupUncached(id: string): Promise<Game | "not-foun
   }
   if (!record || typeof record !== "object") return "not-found";
   await attachTimeToBeatToRecord(record as Record<string, unknown>, id);
-  return mapIgdbApiRecord(record) ?? "not-found";
+  const game = mapIgdbApiRecord(record);
+  if (!game) {
+    // IGDB answered 200 with a row we cannot map: not a confirmed
+    // "zero results", so treat it as a failure instead of a 404.
+    throw new Error(`[igdb] game ${id} lookup returned an unmappable record`);
+  }
+  return game;
 }
 
 /**
@@ -458,8 +478,13 @@ export async function fetchIgdbGameLookup(id: string): Promise<Game | "not-found
     return mockIgdbGame(id) ?? "not-found";
   }
 
-  const cached = liveGameCache.get(id);
-  if (cached !== undefined) return cached ?? "not-found";
+  // Only a confirmed hit may short-circuit here. A null in the shared
+  // liveGameCache can originate from a transient failure (written by
+  // fetchIgdbGameByIdServerCached) and must never be read as "not-found",
+  // or ISR would cache a 404 for a day while IGDB is still failing.
+  const cachedHit = liveGameCache.get(id);
+  if (cachedHit) return cachedHit;
+  if (lookupNotFoundCache.get(id) !== undefined) return "not-found";
   if (lookupFailureCache.get(id) !== undefined) {
     throw new Error(`[igdb] game ${id} lookup skipped: recent failure`);
   }
@@ -470,7 +495,11 @@ export async function fetchIgdbGameLookup(id: string): Promise<Game | "not-found
       ["igdb-game-lookup", id],
       { revalidate: LIVE_GAME_CACHE_SECONDS, tags: [`igdb-game-${id}`] },
     )();
-    liveGameCache.set(id, value === "not-found" ? null : value, value !== "not-found");
+    if (value === "not-found") {
+      lookupNotFoundCache.set(id, true, true);
+    } else {
+      liveGameCache.set(id, value, true);
+    }
     return value;
   } catch (error) {
     lookupFailureCache.set(id, true, true);
@@ -567,4 +596,8 @@ export function __testLiveGameCache(): TtlCache<Game | null> {
 
 export function __testLookupFailureCache(): TtlCache<true> {
   return lookupFailureCache;
+}
+
+export function __testLookupNotFoundCache(): TtlCache<true> {
+  return lookupNotFoundCache;
 }

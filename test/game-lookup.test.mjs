@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import fs from "node:fs";
+import Module from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadTsModule } from "../scripts/load-ts-module.mjs";
@@ -126,4 +127,101 @@ test("failure cache suppresses repeat live calls within TTL and retries after TT
   const third = await resolveGameLookup({ id: "1942", fetchLive });
   assert.equal(third.status, "error");
   assert.equal(liveCalls, 2, "lookup after TTL must call live IGDB again");
+});
+
+// --- gv-139-03: a transient IGDB failure must never become a cached 404 ---
+// next/cache's unstable_cache needs a Next server; stub it as a pass-through
+// so the real fetchIgdbGameLookup code path (mocked fetch) runs in Node.
+const nodeRequire = Module.createRequire(import.meta.url);
+const nextCachePath = nodeRequire.resolve("next/cache");
+nodeRequire.cache[nextCachePath] = {
+  id: nextCachePath,
+  filename: nextCachePath,
+  loaded: true,
+  exports: { unstable_cache: (fn) => fn },
+};
+
+const igdbClient = loadTsModule("src/lib/igdb/client.ts");
+
+function mockIgdbFetch({ igdbResponse }) {
+  return async (url) => {
+    if (String(url).includes("id.twitch.tv")) {
+      return { ok: true, json: async () => ({ access_token: "tok", expires_in: 3600 }) };
+    }
+    return igdbResponse();
+  };
+}
+
+test("gv-139-03: while IGDB fails, repeated lookups (also after the 30s memo TTL) never produce not-found", async () => {
+  process.env.IGDB_CLIENT_ID = "test-client-id";
+  process.env.IGDB_CLIENT_SECRET = "test-secret";
+  delete process.env.IGDB_MOCK;
+
+  let igdbCalls = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = mockIgdbFetch({
+    igdbResponse: () => {
+      igdbCalls += 1;
+      return { ok: false, status: 500, text: async () => "igdb down" };
+    },
+  });
+
+  const realNow = Date.now;
+  const base = realNow();
+  const id = "99999999";
+  const lookup = () =>
+    resolveGameLookup({ id, catalogueGame: undefined, fetchLive: igdbClient.fetchIgdbGameLookup });
+
+  try {
+    // Repeated calls while IGDB is down: every one is an error, never not-found.
+    for (let i = 0; i < 3; i += 1) {
+      const result = await lookup();
+      assert.equal(result.status, "error", `call ${i} must be an error while IGDB fails`);
+    }
+    assert.ok(igdbCalls >= 1, "first lookup must have attempted IGDB");
+    const callsAfterMemo = igdbCalls;
+
+    // Past the 30s failure-memo TTL the lookup retries IGDB and still fails.
+    Date.now = () => base + 31_000;
+    const afterTtl = await lookup();
+    assert.equal(afterTtl.status, "error", "lookup after the memo TTL must still be an error");
+    assert.ok(igdbCalls > callsAfterMemo, "lookup after the memo TTL must re-request IGDB");
+
+    // A null in the shared live-game cache (written by a transient failure on
+    // the other fetch path) must never be read as a confirmed not-found.
+    igdbClient.__testLiveGameCache().set(id, null, false);
+    Date.now = () => base + 62_000;
+    const poisoned = await lookup();
+    assert.equal(poisoned.status, "error", "a failure-cached null must never become not-found");
+    await assert.rejects(igdbClient.fetchIgdbGameLookup(id), /igdb/i);
+  } finally {
+    Date.now = realNow;
+    globalThis.fetch = realFetch;
+    delete process.env.IGDB_CLIENT_ID;
+    delete process.env.IGDB_CLIENT_SECRET;
+  }
+});
+
+test("gv-139-03: only a confirmed empty IGDB answer yields not-found", async () => {
+  process.env.IGDB_CLIENT_ID = "test-client-id";
+  process.env.IGDB_CLIENT_SECRET = "test-secret";
+  delete process.env.IGDB_MOCK;
+
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = mockIgdbFetch({
+    igdbResponse: () => ({ ok: true, json: async () => [] }),
+  });
+
+  try {
+    const result = await resolveGameLookup({
+      id: "77777777",
+      catalogueGame: undefined,
+      fetchLive: igdbClient.fetchIgdbGameLookup,
+    });
+    assert.equal(result.status, "not-found", "IGDB answering OK with zero results is a real 404");
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.IGDB_CLIENT_ID;
+    delete process.env.IGDB_CLIENT_SECRET;
+  }
 });
