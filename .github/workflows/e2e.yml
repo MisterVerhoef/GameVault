@@ -37,6 +37,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Include the e2e-only routes (route.e2e.ts); production builds leave them out.
+          GAMEVAULT_INCLUDE_E2E_ROUTES: "1"
       - name: Install Playwright package (no lockfile change)
         run: |
           npm install --no-save @playwright/test@1.56.0 \

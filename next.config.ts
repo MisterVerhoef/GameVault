@@ -2,7 +2,15 @@ import type { NextConfig } from "next";
 
 const gamesIndexInclude = "./data/catalog/games-index.json";
 
+// E2E-only routes are named route.e2e.ts. They become routes only when the
+// "e2e.ts" page extension is enabled: in `next dev`, or in a build made for
+// the e2e suite (GAMEVAULT_INCLUDE_E2E_ROUTES=1). Production builds, including
+// Vercel, leave them out.
+const includeE2eRoutes =
+  process.env.NODE_ENV === "development" || process.env.GAMEVAULT_INCLUDE_E2E_ROUTES === "1";
+
 const nextConfig: NextConfig = {
+  pageExtensions: includeE2eRoutes ? ["tsx", "ts", "jsx", "js", "e2e.ts"] : ["tsx", "ts", "jsx", "js"],
   // The dev server binds to 0.0.0.0 while browsers open 127.0.0.1.
   allowedDevOrigins: ["127.0.0.1"],
   // List pages read browse/search JSON at runtime; the full games index is server-only on disk.
