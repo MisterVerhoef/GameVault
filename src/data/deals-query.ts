@@ -20,12 +20,8 @@ export interface DealsUrlPublishers {
 export function serializeDealsSearchParams(
   platform: DealsPlatform,
   publishers: DealsUrlPublishers,
-  preserve: Record<string, string> = {},
 ): string {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(preserve)) {
-    if (value) params.set(key, value);
-  }
   if (platform === "ps") params.set("platform", "ps");
   const publisher = serializePublisherQueryParam(publishers.publisherSlugs);
   if (publisher) params.set("publisher", publisher);
@@ -47,10 +43,9 @@ export function buildPlatformSwitchHref(
   state: DealsUrlPublishers,
   xboxOptions: readonly DealPublisherOption[],
   psOptions: readonly DealPublisherOption[],
-  preserve: Record<string, string> = {},
 ): string {
   if (fromPlatform === toPlatform) {
-    return `/deals${serializeDealsSearchParams(toPlatform, state, preserve)}`;
+    return `/deals${serializeDealsSearchParams(toPlatform, state)}`;
   }
   const xboxValid = optionSlugs(xboxOptions);
   const psValid = optionSlugs(psOptions);
@@ -62,7 +57,7 @@ export function buildPlatformSwitchHref(
       publisherSlugs: psActive,
       xboxPublisherStash: mergePublisherSlugs(state.xboxPublisherStash, xboxOnly),
       psPublisherStash: state.psPublisherStash,
-    }, preserve)}`;
+    })}`;
   }
 
   const xboxActive = mergePublisherSlugs(
@@ -74,7 +69,7 @@ export function buildPlatformSwitchHref(
     publisherSlugs: xboxActive,
     xboxPublisherStash: [],
     psPublisherStash: mergePublisherSlugs(state.psPublisherStash, psOnly),
-  }, preserve)}`;
+  })}`;
 }
 
 export function buildCleanPublisherRedirect(
