@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "region": "NL",
-  "generatedAt": "2026-12-16T17:25:35.604Z",
+  "generatedAt": "2026-12-17T00:20:53.965Z",
   "deals": [
     {"platform":"playstation","productId":"UP0006-PPSA34015_00-27ULTIMATEBUNDLE","conceptId":null,"title":"EA SPORTS FC™ 27 Ultimate Edition PS4 & PS5","coverUrl":"https://image.api.playstation.com/vulcan/ap/rnd/202607/2322/233d438e1438fee7ba78db7860a8cdf097bb666b15878f07.png","price":54.99,"regularPrice":109.99,"discountPercent":50,"currency":"EUR","productKind":"game","platformTags":["PS4","PS5"],"psPlusPrice":null,"storeUrl":"https://store.playstation.com/nl-nl/product/UP0006-PPSA34015_00-27ULTIMATEBUNDLE","gameId":null},
     {"platform":"playstation","productId":"EP0006-PPSA23566_00-ULTIMATEEDITION0","conceptId":null,"title":"UFC™ 6 Ultimate Edition","coverUrl":"https://image.api.playstation.com/vulcan/ap/rnd/202611/2420/5954d3530c2bf07655460216469475f889e77f6f83fe0c8e.png","price":54.99,"regularPrice":109.99,"discountPercent":50,"currency":"EUR","productKind":"game","platformTags":["PS5"],"psPlusPrice":null,"storeUrl":"https://store.playstation.com/nl-nl/product/EP0006-PPSA23566_00-ULTIMATEEDITION0","gameId":null},
