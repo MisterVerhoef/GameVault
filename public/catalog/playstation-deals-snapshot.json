@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "region": "NL",
-  "generatedAt": "2026-12-18T13:01:34.930Z",
+  "generatedAt": "2026-12-18T22:12:41.572Z",
   "deals": [
     {"platform":"playstation","productId":"UP0006-PPSA34015_00-27ULTIMATEBUNDLE","conceptId":null,"title":"EA SPORTS FC™ 27 Ultimate Edition PS4 & PS5","coverUrl":"https://image.api.playstation.com/vulcan/ap/rnd/202607/2322/233d438e1438fee7ba78db7860a8cdf097bb666b15878f07.png","price":54.99,"regularPrice":109.99,"discountPercent":50,"currency":"EUR","productKind":"game","platformTags":["PS4","PS5"],"psPlusPrice":null,"storeUrl":"https://store.playstation.com/nl-nl/product/UP0006-PPSA34015_00-27ULTIMATEBUNDLE","gameId":null},
     {"platform":"playstation","productId":"EP9001-PPSA01316_00-GT7STD0000000PS5","conceptId":null,"title":"Gran Turismo™ 7","coverUrl":"https://image.api.playstation.com/vulcan/ap/rnd/202109/1321/y7iyxoBE8VKotN89QCFhLgLM.png","price":39.99,"regularPrice":79.99,"discountPercent":50,"currency":"EUR","productKind":"game","platformTags":["PS4","PS5"],"psPlusPrice":null,"storeUrl":"https://store.playstation.com/nl-nl/product/EP9001-PPSA01316_00-GT7STD0000000PS5","gameId":null},
