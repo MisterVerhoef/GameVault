@@ -2,13 +2,14 @@ name: PlayStation deals snapshot refresh
 
 # The committed public/catalog/playstation-deals-snapshot.json is the primary data source
 # of the /deals PlayStation tab. This job refreshes it from the live PlayStation Store; each
-# commit to main triggers one Vercel production deploy (4 per day at this schedule), so the
+# commit to main triggers one Vercel production deploy (1 production deploy per day at this
+# schedule), so the
 # refreshed data reaches production without any Next.js Data Cache writes.
 # No secrets are used: the PlayStation Store category grid is public.
 
 on:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:

@@ -5,8 +5,12 @@ import { buildPlayStationStoreIdGameIndex } from "./playstation-deals-match";
 import { playStationDealsFromCategoryGrid } from "./playstation-deals-normalize";
 import type { PlayStationDealsPayload } from "./playstation-deals-types";
 
-/** A committed snapshot older than this is NOT current and must not be presented as live. */
-export const PS_DEALS_MAX_AGE_MS = 13 * 60 * 60 * 1000;
+/**
+ * A committed snapshot older than this is NOT current and must not be presented as live.
+ * The snapshot workflow refreshes once a day, so 26h (daily snapshot + 2h slack) keeps a
+ * daily snapshot fresh and never triggers live fetches.
+ */
+export const PS_DEALS_MAX_AGE_MS = 26 * 60 * 60 * 1000;
 /** Hard timeout for a single live PlayStation Store fetch. */
 export const PS_LIVE_FETCH_TIMEOUT_MS = 20_000;
 /** In-memory reuse window for a successful live fetch. */
@@ -70,8 +74,12 @@ function readE2eFixtureFile(variant: "smoke" | "unavailable"): PlayStationDealsP
   }
 }
 
-function resolveE2eFixtureVariant(override: string | undefined): "smoke" | "unavailable" {
-  return override === "unavailable" ? "unavailable" : "smoke";
+/** E2E fixture variant selected purely by env var (see playwright.config.mjs webServer env). */
+function e2eFixtureVariant(): "smoke" | "unavailable" | null {
+  const value = process.env.GAMEVAULT_E2E_PLAYSTATION_DEALS;
+  if (value === "unavailable") return "unavailable";
+  if (value === "1") return "smoke";
+  return null;
 }
 
 export function readPlayStationDealsSnapshot(): PlayStationDealsSnapshotFile | null {
@@ -204,9 +212,10 @@ async function runTimeBoxedLiveFetch(
   }
 }
 
-export async function getPlayStationDeals(e2eFixtureOverride?: string): Promise<PlayStationDealsPayload> {
-  if (process.env.GAMEVAULT_E2E_PLAYSTATION_DEALS === "1") {
-    const fixture = readE2eFixtureFile(resolveE2eFixtureVariant(e2eFixtureOverride));
+export async function getPlayStationDeals(): Promise<PlayStationDealsPayload> {
+  const variant = e2eFixtureVariant();
+  if (variant) {
+    const fixture = readE2eFixtureFile(variant);
     if (fixture) return fixture;
   }
 

@@ -11,7 +11,6 @@ interface DealsPlatformTabsProps {
   publishers: DealsUrlPublishers;
   xboxPublisherOptions: readonly DealPublisherOption[];
   psPublisherOptions: readonly DealPublisherOption[];
-  preserveQuery?: Record<string, string>;
 }
 
 export default function DealsPlatformTabs({
@@ -19,7 +18,6 @@ export default function DealsPlatformTabs({
   publishers,
   xboxPublisherOptions,
   psPublisherOptions,
-  preserveQuery = {},
 }: DealsPlatformTabsProps) {
   const platforms: { id: DealsPlatform; label: string }[] = [
     { id: "xbox", label: "Xbox" },
@@ -40,7 +38,6 @@ export default function DealsPlatformTabs({
           publishers,
           xboxPublisherOptions,
           psPublisherOptions,
-          preserveQuery,
         );
         return (
           <Link
