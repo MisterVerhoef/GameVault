@@ -2,7 +2,7 @@ import { normalizeTitle, parseSteamAppId } from "./store-match";
 
 export { parseSteamAppId };
 
-export type CloudServiceId = "xbox-cloud" | "boosteroid" | "ps-plus";
+export type CloudServiceId = "xbox-cloud" | "boosteroid" | "ps-plus" | "geforce-now" | "amazon-luna";
 export type CloudMatch = "external-id" | "exact-title";
 
 export interface CloudStreamingService {
@@ -26,10 +26,18 @@ const SERVICE_ORDER: Record<CloudServiceId, number> = {
   "xbox-cloud": 0,
   boosteroid: 1,
   "ps-plus": 2,
+  "geforce-now": 3,
+  "amazon-luna": 4,
 };
 
 function isServiceId(value: unknown): value is CloudServiceId {
-  return value === "xbox-cloud" || value === "boosteroid" || value === "ps-plus";
+  return (
+    value === "xbox-cloud"
+    || value === "boosteroid"
+    || value === "ps-plus"
+    || value === "geforce-now"
+    || value === "amazon-luna"
+  );
 }
 
 export function normalizeCloudTitle(value: string): string {

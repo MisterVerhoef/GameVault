@@ -432,6 +432,19 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
                     </li>
                   ))}
                 </ul>
+                {cloudServices.some((service) => service.id === "geforce-now" || service.id === "amazon-luna") ? (
+                  <p className="mt-3 text-xs text-muted">
+                    Cloud availability data from{" "}
+                    <a
+                      href="https://clouddosage.com/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline decoration-white/30 underline-offset-4 transition hover:text-foreground hover:decoration-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      Cloud Dosage
+                    </a>
+                  </p>
+                ) : null}
               </section>
             )}
             {offers.length > 0 && (
