@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "region": "NL",
-  "generatedAt": "2026-12-22T14:22:35.316Z",
+  "generatedAt": "2026-12-22T23:19:48.563Z",
   "deals": [
     {"platform":"playstation","productId":"UP0006-PPSA34015_00-27STANDARDBUNDLE","conceptId":null,"title":"EA SPORTS FC™ 27 Standard Edition PS4 & PS5","coverUrl":"https://image.api.playstation.com/vulcan/ap/rnd/202607/2321/31767ed959062148430bb9b54aa5cf1861c02496bdfeea2a.png","price":31.99,"regularPrice":79.99,"discountPercent":60,"currency":"EUR","productKind":"game","platformTags":["PS4","PS5"],"psPlusPrice":null,"storeUrl":"https://store.playstation.com/nl-nl/product/UP0006-PPSA34015_00-27STANDARDBUNDLE","gameId":null},
     {"platform":"playstation","productId":"EP0002-PPSA07950_00-CODMW4STANDARD01","conceptId":null,"title":"Call of Duty®: Modern Warfare® 4","coverUrl":"https://image.api.playstation.com/vulcan/ap/rnd/202605/1415/972f277c6ca05ffd7b4f290ba34ebc0131bffc73e2a7548d.png","price":55.99,"regularPrice":79.99,"discountPercent":30,"currency":"EUR","productKind":"game","platformTags":["PS5"],"psPlusPrice":null,"storeUrl":"https://store.playstation.com/nl-nl/product/EP0002-PPSA07950_00-CODMW4STANDARD01","gameId":null},
