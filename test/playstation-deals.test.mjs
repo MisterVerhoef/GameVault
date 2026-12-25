@@ -226,7 +226,7 @@ const NOW_MS = Date.parse("2026-06-01T12:00:00.000Z");
 test("stale snapshot older than the cache window is never presented as live", async () => {
   const ages = [
     PS_DEALS_MAX_AGE_MS + 1,
-    24 * 60 * 60 * 1000,
+    27 * 60 * 60 * 1000,
     5 * 24 * 60 * 60 * 1000,
     20 * 24 * 60 * 60 * 1000,
   ];
@@ -269,6 +269,81 @@ test("snapshot within the cache window is served as live without calling fetchLi
     assert.equal(result.updatedAt, generatedAt);
     assert.equal(result.lastUpdated, generatedAt);
   }
+});
+
+test("PS_DEALS_MAX_AGE_MS is 26 hours (daily snapshot plus 2h slack)", () => {
+  assert.equal(PS_DEALS_MAX_AGE_MS, 26 * 60 * 60 * 1000);
+});
+
+test("a 25h old snapshot is still fresh and does not trigger a live fetch", async () => {
+  resetPlayStationDealsMemoryForTests();
+  const generatedAt = new Date(NOW_MS - 25 * 60 * 60 * 1000).toISOString();
+  let fetchCalls = 0;
+  const result = await loadPlayStationDeals({
+    now: () => NOW_MS,
+    readSnapshot: () => makeSnapshot(generatedAt, 1),
+    fetchLive: async () => {
+      fetchCalls += 1;
+      throw new Error("fetchLive must not be called for a 25h old snapshot");
+    },
+  });
+  assert.equal(result.status, "live");
+  assert.equal(result.source, "catalog-snapshot");
+  assert.equal(fetchCalls, 0);
+  assert.equal(result.lastUpdated, generatedAt);
+});
+
+test("a 27h old snapshot is stale and triggers a live fetch", async () => {
+  resetPlayStationDealsMemoryForTests();
+  const generatedAt = new Date(NOW_MS - 27 * 60 * 60 * 1000).toISOString();
+  let fetchCalls = 0;
+  const result = await loadPlayStationDeals({
+    now: () => NOW_MS,
+    readSnapshot: () => makeSnapshot(generatedAt, 1),
+    fetchLive: async () => {
+      fetchCalls += 1;
+      throw new Error("live down");
+    },
+  });
+  assert.equal(fetchCalls, 1);
+  assert.notEqual(result.status, "live");
+  assert.equal(result.status, "cached");
+  assert.equal(result.lastUpdated, generatedAt);
+});
+
+test("a snapshot exactly at the 26h boundary is fresh (<= comparison)", async () => {
+  resetPlayStationDealsMemoryForTests();
+  const generatedAt = new Date(NOW_MS - PS_DEALS_MAX_AGE_MS).toISOString();
+  let fetchCalls = 0;
+  const result = await loadPlayStationDeals({
+    now: () => NOW_MS,
+    readSnapshot: () => makeSnapshot(generatedAt, 1),
+    fetchLive: async () => {
+      fetchCalls += 1;
+      throw new Error("fetchLive must not be called at the exact boundary");
+    },
+  });
+  assert.equal(result.status, "live");
+  assert.equal(fetchCalls, 0);
+  assert.equal(result.lastUpdated, generatedAt);
+});
+
+test("snapshot refresh workflow runs exactly once per day at 05:23 UTC", () => {
+  const workflowUrl = new URL("../.github/workflows/playstation-deals-refresh.yml", import.meta.url);
+  const workflow = readFileSync(workflowUrl, "utf8");
+  assert.ok(!workflow.includes("*/6"), "workflow must not use a */6 schedule");
+  const cronMatch = workflow.match(/cron:\s*"([^"]+)"/);
+  assert.ok(cronMatch, "workflow must declare a schedule cron");
+  const fields = cronMatch[1].trim().split(/\s+/);
+  assert.equal(fields.length, 5, "cron must have 5 fields");
+  const [minute, hour, dayOfMonth, month, dayOfWeek] = fields;
+  assert.equal(cronMatch[1], "23 5 * * *");
+  // Fixed minute and hour with wildcard day fields => exactly one run per day, at 05:23 UTC.
+  const runsPerDay =
+    (minute === "*" ? 60 : minute.includes(",") || minute.includes("/") || minute.includes("-") ? null : 1) *
+    (hour === "*" ? 24 : hour.includes(",") || hour.includes("/") || hour.includes("-") ? null : 1);
+  assert.ok(dayOfMonth === "*" && month === "*" && dayOfWeek === "*", "day fields must be wildcards");
+  assert.equal(runsPerDay, 1, "cron must parse to exactly one run per day");
 });
 
 test("invalid, future, or empty snapshots are not served as live from the file", async () => {

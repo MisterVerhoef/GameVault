@@ -23,6 +23,7 @@ export default function XboxDealCard({ deal, coverPriority = "default" }: XboxDe
     <article className="flex h-full flex-col rounded-lg bg-card shadow-lg ring-1 ring-black/10 dark:ring-white/10">
       <Link
         href={href}
+        prefetch={false}
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
         className="group relative block aspect-[3/4] overflow-hidden rounded-t-lg bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"

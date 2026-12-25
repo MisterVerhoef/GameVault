@@ -66,6 +66,7 @@ export default function PublisherGamesWall({ title, games }: PublisherGamesWallP
                 <Link
                   key={game.id}
                   href={`/game/${game.id}`}
+                  prefetch={false}
                   className="group block min-w-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label={label}
                 >

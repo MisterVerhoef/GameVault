@@ -80,7 +80,9 @@ test("PlayStation family sub-bar links to PlayStation deals", async ({ page }) =
 });
 
 test("unavailable PlayStation deals show last-updated fallback message", async ({ page }) => {
-  await page.goto("/deals?platform=ps&e2e_ps_fixture=unavailable");
+  // /deals is ISR, so the "unavailable" fixture variant comes from the second webServer's
+  // GAMEVAULT_E2E_PLAYSTATION_DEALS=unavailable env (port 3001), not from a query param.
+  await page.goto("http://localhost:3001/deals?platform=ps");
   await expect(page.getByText(/Deals temporarily unavailable/i)).toBeVisible();
   await expect(page.getByText(/last updated/i)).toBeVisible();
   await expect(storePlatform(page).locator('a[href*="platform=ps"]')).toHaveAttribute("aria-current", "page");
