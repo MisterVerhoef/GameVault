@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const gamesIndexInclude = "./data/catalog/games-index.json";
 
 const nextConfig: NextConfig = {
+  reactCompiler: true,
   // The dev server binds to 0.0.0.0 while browsers open 127.0.0.1.
   allowedDevOrigins: ["127.0.0.1"],
   // List pages read browse/search JSON at runtime; the full games index is server-only on disk.
