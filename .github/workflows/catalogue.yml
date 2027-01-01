@@ -47,6 +47,8 @@ jobs:
           IGDB_SOURCE_VERSION: scheduled-${{ github.run_id }}
           IGDB_PAGES: "10"
       - run: npm run catalogue:enrich:cloud
+        env:
+          CLOUD_DOSAGE_API_KEY: ${{ secrets.CLOUD_DOSAGE_API_KEY }}
       - run: npm run catalogue:enrich:play-anywhere
       - run: |
           if git diff --quiet -- data/catalog/games-index.json public/catalog/browse-index.json public/catalog/search-index.json public/catalog/release-dates.json public/catalog/store-offers.json public/catalog/cloud-streaming.json public/catalog/play-anywhere.json; then

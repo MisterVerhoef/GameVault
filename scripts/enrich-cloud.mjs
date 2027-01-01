@@ -10,6 +10,14 @@ const {
   parsePlayStationConceptId,
   parseSteamAppId,
 } = loadTsModule("src/data/cloud-streaming.ts");
+const {
+  CLOUD_DOSAGE_FEED_KEYS,
+  CLOUD_DOSAGE_FEED_TO_SERVICE,
+  cloudDosageServiceEntry,
+  matchCloudDosageGames,
+  mergeCloudDosageGames,
+  parseCloudDosageGame,
+} = loadTsModule("src/data/cloud-dosage.ts");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cataloguePath = gamesIndexPath(root);
@@ -18,6 +26,8 @@ const today = new Date().toISOString().slice(0, 10);
 const xboxUrl = "https://www.xbox.com/play";
 const boosteroidUrl = "https://boosteroid.com/";
 const psPlusUrl = "https://www.playstation.com/nl-nl/ps-plus/";
+const cloudDosageBaseUrl = "https://api.clouddosage.com";
+const cloudDosageMaxPages = 200;
 
 async function fetchText(url) {
   const response = await fetch(url, {
@@ -160,6 +170,51 @@ async function loadPlayStationPlusGames() {
   return candidates;
 }
 
+async function fetchCloudDosagePage(feedKey, offset) {
+  const url = `${cloudDosageBaseUrl}/games?service=${feedKey}&offset=${offset}`;
+  const response = await fetch(url, {
+    headers: {
+      "user-agent": "GameVault catalogue enrichment (+https://github.com/MisterVerhoef/GameVault)",
+      "X-API-Key": process.env.CLOUD_DOSAGE_API_KEY,
+    },
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status} for the Cloud Dosage ${feedKey} feed`);
+  return response.json();
+}
+
+async function loadCloudDosageFeed(feedKey) {
+  if (!process.env.CLOUD_DOSAGE_API_KEY) throw new Error("CLOUD_DOSAGE_API_KEY is not set.");
+  const records = [];
+  let total = Number.POSITIVE_INFINITY;
+  let offset = 0;
+  for (let page = 0; page < cloudDosageMaxPages && records.length < total; page++) {
+    const payload = await fetchCloudDosagePage(feedKey, offset);
+    if (!payload || payload.status !== "success" || !Array.isArray(payload.game_list)) {
+      throw new Error(`Cloud Dosage ${feedKey} feed returned an unexpected response (status: ${payload?.status ?? "missing"}).`);
+    }
+    if (typeof payload.total_results === "number" && Number.isFinite(payload.total_results)) {
+      total = payload.total_results;
+    }
+    const pageRecords = payload.game_list
+      .map((item) => parseCloudDosageGame(item, feedKey))
+      .filter((record) => record !== undefined);
+    if (pageRecords.length === 0 && records.length < total) {
+      throw new Error(`Cloud Dosage ${feedKey} feed returned an empty page before the end.`);
+    }
+    records.push(...pageRecords);
+    const nextOffset = Number.parseInt(payload.offset, 10);
+    const step = payload.game_list.length > 0 ? payload.game_list.length : 0;
+    offset = Number.isInteger(nextOffset) && nextOffset > offset ? nextOffset : offset + step;
+    if (step === 0) break;
+  }
+  if (records.length < total) {
+    throw new Error(`Cloud Dosage ${feedKey} feed stopped after ${records.length} of ${total} results.`);
+  }
+  if (records.length === 0) throw new Error(`Cloud Dosage ${feedKey} feed contained no game records.`);
+  return records;
+}
+
 async function loadXboxProductDetails(ids) {
   const details = new Map();
   for (let offset = 0; offset < ids.length; offset += 20) {
@@ -189,12 +244,16 @@ const feeds = {
   xbox: { ok: false, value: null },
   boosteroid: { ok: false, value: null },
   psPlus: { ok: false, value: null },
+  gfn: { ok: false, value: null },
+  luna: { ok: false, value: null },
 };
 
 for (const [key, loader] of [
   ["xbox", loadXboxCloudIds],
   ["boosteroid", loadBoosteroidSteamIds],
   ["psPlus", loadPlayStationPlusGames],
+  ["gfn", () => loadCloudDosageFeed("gfn")],
+  ["luna", () => loadCloudDosageFeed("luna")],
 ]) {
   try {
     feeds[key].value = await loader();
@@ -232,11 +291,43 @@ if (feeds.xbox.ok) {
   }
 }
 
+const dosageMatches = {
+  "geforce-now": null,
+  "amazon-luna": null,
+};
+const usedDosageRecords = {
+  "geforce-now": new Set(),
+  "amazon-luna": new Set(),
+};
+for (const feedKey of CLOUD_DOSAGE_FEED_KEYS) {
+  const serviceId = CLOUD_DOSAGE_FEED_TO_SERVICE[feedKey];
+  if (!feeds[feedKey].ok) continue;
+  const matches = matchCloudDosageGames(games, feeds[feedKey].value);
+  const entries = new Map();
+  for (const [gameId, { record, match }] of matches) {
+    entries.set(gameId, cloudDosageServiceEntry(feedKey, match, record, today));
+    usedDosageRecords[serviceId].add(record);
+  }
+  dosageMatches[serviceId] = entries;
+  console.log(`${feedKey}: matched ${entries.size} catalogue games from ${feeds[feedKey].value.length} source records`);
+}
+const dosageByGame = mergeCloudDosageGames(
+  previousGames,
+  games.map((game) => game.id),
+  dosageMatches,
+  {
+    "geforce-now": feeds.gfn.ok,
+    "amazon-luna": feeds.luna.ok,
+  },
+);
+
 const gamesOutput = {};
 const counts = {
   "xbox-cloud": { matched: 0, "external-id": 0, "exact-title": 0 },
   boosteroid: { matched: 0, "external-id": 0, "exact-title": 0 },
   "ps-plus": { matched: 0, "external-id": 0, "exact-title": 0 },
+  "geforce-now": { matched: 0, "external-id": 0, "exact-title": 0 },
+  "amazon-luna": { matched: 0, "external-id": 0, "exact-title": 0 },
 };
 const usedXboxIds = new Set();
 const usedBoosteroidIds = new Set();
@@ -310,6 +401,8 @@ for (const game of games) {
     }
   } else retainPrevious(game.id, "ps-plus", services);
 
+  services.push(...(dosageByGame[game.id]?.services ?? []));
+
   const unique = [...new Map(services.map((entry) => [entry.id, entry])).values()];
   if (unique.length > 0) {
     gamesOutput[game.id] = { services: unique };
@@ -352,6 +445,15 @@ if (feeds.psPlus.ok) {
   }
 }
 
+function dosageFeedStats(feedKey, used) {
+  if (!feeds[feedKey].ok) return { sourceRecords: null, matchedSourceRecords: null, missedSourceRecords: null };
+  return {
+    sourceRecords: feeds[feedKey].value.length,
+    matchedSourceRecords: used.size,
+    missedSourceRecords: feeds[feedKey].value.length - used.size,
+  };
+}
+
 const sources = {
   "xbox-cloud": idFeedStats(feeds.xbox, usedXboxIds),
   boosteroid: idFeedStats(feeds.boosteroid, usedBoosteroidIds),
@@ -362,6 +464,8 @@ const sources = {
       missedSourceRecords: psPlusMissed,
     }
     : { sourceRecords: null, matchedSourceRecords: null, missedSourceRecords: null },
+  "geforce-now": dosageFeedStats("gfn", usedDosageRecords["geforce-now"]),
+  "amazon-luna": dosageFeedStats("luna", usedDosageRecords["amazon-luna"]),
 };
 
 console.log(JSON.stringify({
