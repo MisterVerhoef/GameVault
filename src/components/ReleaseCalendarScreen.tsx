@@ -84,7 +84,7 @@ function CalendarEntryLink({ entry }: { entry: CalendarEntry }) {
   const className = "flex min-h-11 items-center gap-3 rounded-xl bg-card px-3 py-2 ring-1 ring-white/10 transition hover:ring-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
   if (!entry.href) return <div className={className}>{body}</div>;
   return (
-    <Link href={entry.href} className={className}>
+    <Link href={entry.href} prefetch={false} className={className}>
       {body}
     </Link>
   );

@@ -26,7 +26,8 @@ import GameDescription from "@/components/GameDescription";
 import LibraryControls from "@/components/LibraryControls";
 import ListControls from "@/components/ListControls";
 import Navbar from "@/components/Navbar";
-import { fetchIgdbGameById } from "@/lib/igdb/client";
+import { fetchIgdbGameLookup } from "@/lib/igdb/client";
+import { resolveGameLookup } from "@/lib/igdb/game-lookup";
 import SimilarGamesSection, { type SimilarGameItem } from "@/components/SimilarGamesSection";
 import { listGroupedVariants, type GroupableGame } from "@/data/search-grouping";
 import { staticGamePageIds } from "@/data/static-game-pages";
@@ -48,10 +49,18 @@ export async function generateMetadata({ params }: GameDetailPageProps): Promise
   if (game) {
     return { title: `${game.title} · GameVault` };
   }
-  const live = await fetchIgdbGameById(id);
-  return {
-    title: live ? `${live.title} · GameVault` : "Game not found · GameVault",
-  };
+  const lookup = await resolveGameLookup({
+    id,
+    catalogueGame: undefined,
+    fetchLive: fetchIgdbGameLookup,
+  });
+  if (lookup.status === "found") {
+    return { title: `${lookup.game.title} · GameVault` };
+  }
+  if (lookup.status === "not-found") {
+    return { title: "Game not found · GameVault" };
+  }
+  return { title: "Game · GameVault" };
 }
 
 function getYouTubeThumbnail(url: string) {
@@ -218,9 +227,17 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
   // Resolve params promise for SSR compatibility
   const resolvedParams = await params;
   const catalogueGame = allGames.find((g) => g.id === resolvedParams.id);
-  const game =
-    catalogueGame ?? (await fetchIgdbGameById(resolvedParams.id));
-  if (!game) notFound();
+  const lookup = await resolveGameLookup({
+    id: resolvedParams.id,
+    catalogueGame,
+    fetchLive: fetchIgdbGameLookup,
+  });
+  if (lookup.status === "error") {
+    // Transient IGDB failure: throw so Next renders error.tsx without caching a 404.
+    throw new Error("IGDB temporarily unavailable");
+  }
+  if (lookup.status === "not-found") notFound();
+  const game = lookup.game;
 
   const { game: display, offers, captions } = await presentCatalogueGameLive(game);
   const cloudServices = cloudServicesForGame(cloudStreamingIndex, game.id);
@@ -701,6 +718,7 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
                 <li key={variant.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <Link
                     href={`/game/${variant.id}`}
+                    prefetch={false}
                     className="font-medium text-foreground transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {variant.title}

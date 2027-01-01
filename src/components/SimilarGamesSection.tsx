@@ -20,6 +20,7 @@ function SimilarGameCard({ item }: { item: SimilarGameItem }) {
   return (
     <Link
       href={href}
+      prefetch={false}
       className={className}
       aria-label={`Open ${title}`}
       data-roving-card=""

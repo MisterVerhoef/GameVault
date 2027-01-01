@@ -8,8 +8,8 @@ import PlayStationDealCard from "@/components/PlayStationDealCard";
 import DealsDroppedFiltersNotice from "@/components/DealsDroppedFiltersNotice";
 import DealsPlatformTabs from "@/components/DealsPlatformTabs";
 import XboxDealsPublisherFilter, { XboxDealsPublisherChips } from "@/components/XboxDealsPublisherFilter";
-import { dealsPlatformLabel, type DealsPlatform } from "@/data/deals-platform";
-import { serializeDealsSearchParams, type DealsUrlPublishers } from "@/data/deals-query";
+import { dealsPlatformLabel, parseDealsPlatform, type DealsPlatform } from "@/data/deals-platform";
+import { buildCleanPublisherRedirect, readDealsUrlPublishers, serializeDealsSearchParams, type DealsUrlPublishers } from "@/data/deals-query";
 import {
   formatDroppedFiltersNote,
   type DealPublisherOption,
@@ -34,13 +34,10 @@ import {
 import { formatAllShown, formatShowingOf } from "@/data/pluralize";
 
 interface DealsScreenProps {
-  platform: DealsPlatform;
   xbox: XboxDealsPayload;
   playstation: PlayStationDealsPayload;
   xboxPublisherOptions: DealPublisherOption[];
   psPublisherOptions: DealPublisherOption[];
-  urlPublishers: DealsUrlPublishers & { droppedCount: number };
-  preserveQuery?: Record<string, string>;
 }
 
 const DEALS_PAGE_SIZE = 48;
@@ -77,14 +74,122 @@ function DealsQuerySync({
 }
 
 export default function DealsScreen({
+  xbox,
+  playstation,
+  xboxPublisherOptions,
+  psPublisherOptions,
+}: DealsScreenProps) {
+  return (
+    <Suspense fallback={<XboxDealsSkeleton />}>
+      <DealsScreenFromUrl
+        xbox={xbox}
+        playstation={playstation}
+        xboxPublisherOptions={xboxPublisherOptions}
+        psPublisherOptions={psPublisherOptions}
+      />
+    </Suspense>
+  );
+}
+
+function DealsScreenFromUrl({
+  xbox,
+  playstation,
+  xboxPublisherOptions,
+  psPublisherOptions,
+}: DealsScreenProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // E2E runs swap in env-selected fixture payloads (the ISR page is baked without them).
+  const [e2eDeals, setE2eDeals] = useState<DealsScreenProps | null>(null);
+  const [e2eChecked, setE2eChecked] = useState(
+    () => typeof navigator === "undefined" || !navigator.webdriver,
+  );
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.webdriver) return;
+    let cancelled = false;
+    fetch("/api/e2e/deals")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: DealsScreenProps | null) => {
+        if (cancelled) return;
+        if (data) setE2eDeals(data);
+        setE2eChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) setE2eChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // While the E2E fixture payload is still loading, the baked publisher
+  // options are wrong; don't derive filters or redirects from them yet.
+  const waitingForE2e =
+    typeof navigator !== "undefined" && navigator.webdriver && !e2eChecked;
+
+  const effective = useMemo(
+    () => e2eDeals ?? { xbox, playstation, xboxPublisherOptions, psPublisherOptions },
+    [e2eDeals, xbox, playstation, xboxPublisherOptions, psPublisherOptions],
+  );
+  const platform = parseDealsPlatform(searchParams.get("platform") ?? undefined);
+  const publisherOptions = platform === "ps" ? effective.psPublisherOptions : effective.xboxPublisherOptions;
+
+  const params = useMemo(() => {
+    const record: Record<string, string> = {};
+    searchParams.forEach((value, key) => {
+      record[key] = value;
+    });
+    return record;
+  }, [searchParams]);
+
+  const urlPublishers = useMemo(
+    () => readDealsUrlPublishers(params, platform, publisherOptions),
+    [params, platform, publisherOptions],
+  );
+
+  // Clean-publisher redirect, moved from the server to the client so /deals can stay ISR.
+  useEffect(() => {
+    if (waitingForE2e) return;
+    const cleanRedirect = buildCleanPublisherRedirect(
+      platform,
+      params,
+      effective.xboxPublisherOptions,
+      effective.psPublisherOptions,
+    );
+    if (cleanRedirect) router.replace(cleanRedirect, { scroll: false });
+  }, [platform, params, effective, router, waitingForE2e]);
+
+  useEffect(() => {
+    document.title = platform === "ps" ? "PlayStation deals · GameVault" : "Xbox deals · GameVault";
+  }, [platform]);
+
+  if (waitingForE2e) return <XboxDealsSkeleton />;
+
+  return (
+    <DealsBody
+      key={platform}
+      platform={platform}
+      xbox={effective.xbox}
+      playstation={effective.playstation}
+      xboxPublisherOptions={effective.xboxPublisherOptions}
+      psPublisherOptions={effective.psPublisherOptions}
+      urlPublishers={urlPublishers}
+    />
+  );
+}
+
+function DealsBody({
   platform,
   xbox,
   playstation,
   xboxPublisherOptions,
   psPublisherOptions,
   urlPublishers,
-  preserveQuery = {},
-}: DealsScreenProps) {
+}: DealsScreenProps & {
+  platform: DealsPlatform;
+  urlPublishers: DealsUrlPublishers & { droppedCount: number };
+}) {
   const router = useRouter();
   const payload = platform === "ps" ? playstation : xbox;
   const platformLabel = dealsPlatformLabel(platform);
@@ -120,9 +225,9 @@ export default function DealsScreen({
       publisherSlugs: slugs,
       xboxPublisherStash,
       psPublisherStash,
-    }, preserveQuery)}`;
+    })}`;
     router.replace(nextPath, { scroll: false });
-  }, [platform, preserveQuery, psPublisherStash, router, xboxPublisherStash]);
+  }, [platform, psPublisherStash, router, xboxPublisherStash]);
 
   const applyPublisherSelection = useCallback((slugs: string[]) => {
     pendingPublisherQuery.current = serializePublisherQueryParam(slugs) ?? "";
@@ -202,7 +307,6 @@ export default function DealsScreen({
           }}
           xboxPublisherOptions={xboxPublisherOptions}
           psPublisherOptions={psPublisherOptions}
-          preserveQuery={preserveQuery}
         />
 
         <header className="mb-6 flex flex-col gap-2">

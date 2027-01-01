@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
       gamesIndexInclude,
     ],
     "/api/store-prices/live": [gamesIndexInclude],
+    "/api/e2e/deals": [
+      gamesIndexInclude,
+      "./test/fixtures/xbox-deals-e2e-smoke.json",
+      "./test/fixtures/xbox-deals-e2e.json",
+      "./test/fixtures/playstation-deals-e2e-smoke.json",
+      "./test/fixtures/playstation-deals-e2e-unavailable.json",
+    ],
     "/game/[id]": [
       "./public/catalog/search-index.json",
       "./test/fixtures/igdb-live-mock.json",

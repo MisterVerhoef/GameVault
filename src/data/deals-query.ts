@@ -92,10 +92,6 @@ export function buildCleanPublisherRedirect(
   const active = tokens.filter((token) => valid.has(token));
   const xboxStash = parsePublisherStashParam(params[XBOX_PUBLISHER_STASH_PARAM]);
   const psStash = parsePublisherStashParam(params[PS_PUBLISHER_STASH_PARAM]);
-  const preserve: Record<string, string> = {};
-  if (platform === "ps" && typeof params.e2e_ps_fixture === "string") {
-    preserve.e2e_ps_fixture = params.e2e_ps_fixture;
-  }
 
   const publishers: DealsUrlPublishers = platform === "ps"
     ? {
@@ -109,7 +105,7 @@ export function buildCleanPublisherRedirect(
         psPublisherStash: mergePublisherSlugs(psStash, dropped),
       };
 
-  return `/deals${serializeDealsSearchParams(platform, publishers, preserve)}`;
+  return `/deals${serializeDealsSearchParams(platform, publishers)}`;
 }
 
 export function readDealsUrlPublishers(

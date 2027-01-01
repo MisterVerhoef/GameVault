@@ -47,7 +47,7 @@ Module._load = function (request, ...rest) {
   if (request === "next/navigation") {
     return {
       useRouter: () => ({ replace() {}, push() {}, prefetch() {}, back() {} }),
-      useSearchParams: () => new URLSearchParams(),
+      useSearchParams: () => new URLSearchParams("platform=ps"),
       usePathname: () => "/deals",
       redirect: () => { throw new Error("NEXT_REDIRECT"); },
       notFound: () => { throw new Error("NEXT_NOT_FOUND"); },
@@ -98,18 +98,10 @@ function renderPsStatusLine(playstation) {
       ThemeProvider,
       null,
       React.createElement(DealsScreen, {
-        platform: "ps",
         xbox,
         playstation,
         xboxPublisherOptions: [],
         psPublisherOptions: [],
-        urlPublishers: {
-          publisherSlugs: [],
-          xboxPublisherStash: [],
-          psPublisherStash: [],
-          droppedCount: 0,
-        },
-        preserveQuery: {},
       }),
     ),
   );

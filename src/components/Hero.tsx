@@ -59,6 +59,7 @@ export default function Hero({
         {/* Cover art — centered on mobile, side on desktop */}
       <Link
         href={`/game/${featured.id}`}
+        prefetch={false}
         aria-label={`Open ${featured.title} details`}
         className="group relative mx-auto block aspect-[3/4] w-full max-w-[min(100%,22.5rem)] justify-self-center overflow-hidden rounded-xl border-2 border-foreground/15 shadow-2xl transition hover:border-accent focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-white sm:max-w-[26rem] lg:mx-0 lg:h-[min(564px,calc(100dvh-10rem))] lg:w-auto lg:max-h-[564px] lg:max-w-[min(100%,calc(564px*3/4))] lg:justify-self-start lg:self-end"
       >
@@ -111,6 +112,7 @@ export default function Hero({
           <div className="mt-4 flex flex-wrap justify-center gap-3 lg:justify-start">
             <Link
               href={`/game/${featured.id}`}
+              prefetch={false}
               className="inline-flex items-center rounded-full border border-foreground/20 bg-foreground/5 px-6 py-2.5 text-sm font-medium text-foreground transition hover:bg-foreground/10 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-white/20 dark:bg-white/5 dark:hover:bg-white/10"
             >
               Details

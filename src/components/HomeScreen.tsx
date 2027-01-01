@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import GameRow from "@/components/GameRow";
-import GameWall from "@/components/GameWall";
+import GameWall, { SEARCH_WALL_SKELETON_SSR_COUNT, searchWallSkeletonCount } from "@/components/GameWall";
 import { useLibrary } from "@/context/LibraryContext";
 import { browseQuery, type GenreSort } from "@/data/browse";
 import { useBrowseCatalogue } from "@/data/load-browse-catalogue";
@@ -16,6 +16,36 @@ import {
   type LibraryView,
 } from "@/data/library-view";
 import { useIgdbLiveSearch } from "@/data/use-igdb-live-search";
+
+function liveSearchSearchingStatus() {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span
+        className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted border-t-transparent"
+        aria-hidden="true"
+      />
+      Searching…
+    </span>
+  );
+}
+
+function buildPendingSearchView(initialView: LibraryView, term: string): LibraryView {
+  const trimmed = term.trim();
+  return {
+    ...initialView,
+    query: { ...initialView.query, search: trimmed },
+    searching: true,
+    trimmedSearch: trimmed,
+    wall: {
+      key: `search:${trimmed}:pending`,
+      title: trimmed.length > 0 ? `Search results for "${trimmed}"` : "Search results",
+      games: [],
+      backHref: "/",
+      backLabel: "All games",
+      emptyLabel: trimmed.length > 0 ? `"${trimmed}"` : "your search",
+    },
+  };
+}
 
 function HomeMainBody({
   view,
@@ -30,6 +60,7 @@ function HomeMainBody({
   hybridSearchShowSkeletons,
   hybridSearchSkeletonCount,
   hybridSearchExpectedCount,
+  searchPending = false,
   rovingSearchCards = false,
 }: {
   view: LibraryView;
@@ -44,10 +75,14 @@ function HomeMainBody({
   hybridSearchShowSkeletons: boolean;
   hybridSearchSkeletonCount: number;
   hybridSearchExpectedCount?: number;
+  /** URL search term present but the catalogue is not loaded yet: show the results skeleton, never the hero. */
+  searchPending?: boolean;
   rovingSearchCards?: boolean;
 }) {
   const featured = view.heroGames[0] ?? view.featuredGame;
   const hybridSearchActive = view.searching;
+  const showSkeletons = searchPending || (hybridSearchActive && hybridSearchShowSkeletons);
+  const loading = searchPending || (hybridSearchActive && hybridSearchLoading);
 
   return (
     <main id="main-content" tabIndex={-1} className="flex-1 scroll-mt-20 focus:outline-none">
@@ -75,22 +110,12 @@ function HomeMainBody({
             sections={wallSections}
             sortValue={genreSort ? view.query.sort : undefined}
             onSortChange={genreSort ? onSortChange : undefined}
-            liveSearchLoading={hybridSearchActive && hybridSearchLoading}
-            liveSearchShowSkeletons={hybridSearchActive && hybridSearchShowSkeletons}
+            liveSearchLoading={loading}
+            liveSearchShowSkeletons={showSkeletons}
             liveSearchSkeletonCount={hybridSearchSkeletonCount}
             liveSearchExpectedCount={hybridSearchExpectedCount}
             rovingSearchCards={rovingSearchCards}
-            liveSearchStatus={
-              hybridSearchActive && (hybridSearchLoading || hybridSearchShowSkeletons) ? (
-                <span className="inline-flex items-center gap-2">
-                  <span
-                    className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted border-t-transparent"
-                    aria-hidden="true"
-                  />
-                  Searching…
-                </span>
-              ) : null
-            }
+            liveSearchStatus={showSkeletons ? liveSearchSearchingStatus() : null}
           />
         </>
       ) : (
@@ -147,7 +172,7 @@ function HomeMain({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const urlSearch = params.get("search") ?? "";
+  const urlSearch = params.get("search") ?? params.get("q") ?? "";
 
   useEffect(() => {
     setDraftSearch(urlSearch);
@@ -175,10 +200,19 @@ function HomeMain({
   const loadSearch = prepareSearch || queryDirty;
   const { catalogue, failed } = useBrowseCatalogue(loadSearch, loadSearch || libraryDirty);
   const searchReady = !queryDirty || catalogue?.termsById != null;
+  // A search term in the URL must never render the default home hero while the
+  // catalogue is still loading: show the results skeleton from the first
+  // client render instead.
+  const pendingSearchTerm = liveQuery.search.trim();
+  const showSearchPending = queryDirty && !searchReady && pendingSearchTerm.length > 0;
+  const pendingSearchView = buildPendingSearchView(initialView, pendingSearchTerm);
+  pendingSearchView.query = liveQuery;
   const view =
-    catalogue && searchReady && (queryDirty || libraryDirty)
-      ? buildLibraryView(catalogue, liveQuery, ready ? playingIds : [])
-      : initialView;
+    showSearchPending
+      ? pendingSearchView
+      : catalogue && searchReady && (queryDirty || libraryDirty)
+        ? buildLibraryView(catalogue, liveQuery, ready ? playingIds : [])
+        : initialView;
 
   const catalogueWallGames = view.wall?.games ?? [];
   const catalogueWallSections = view.wall?.sections;
@@ -226,12 +260,62 @@ function HomeMain({
       wallSections={wallSections}
       hybridSearchLoading={hybridSearch.loading}
       hybridSearchShowSkeletons={hybridSearch.showSkeletons}
-      hybridSearchSkeletonCount={hybridSearch.skeletonCount}
+      hybridSearchSkeletonCount={searchWallSkeletonCount(hybridSearch.skeletonCount)}
       hybridSearchExpectedCount={
-        hybridSearchActive && !hybridSearch.resultsReady ? hybridSearch.catalogueMatchCount : undefined
+        hybridSearchActive && !hybridSearch.resultsReady
+          ? searchWallSkeletonCount(hybridSearch.catalogueMatchCount)
+          : undefined
       }
+      searchPending={showSearchPending}
       rovingSearchCards={hybridSearchActive}
     />
+  );
+}
+
+/**
+ * Suspense fallback for the static home page. The prerendered HTML cannot know
+ * the URL, so both variants are emitted and a pre-paint inline script (see
+ * src/app/page.tsx) flags `html.gv-url-search` when ?search= / ?q= is present:
+ * the results skeleton paints first and the default hero is never shown.
+ */
+function HomeSuspenseFallback({ initialView }: { initialView: LibraryView }) {
+  const urlSearchPending = buildPendingSearchView(initialView, "");
+  const urlSearchSkeletonCount = SEARCH_WALL_SKELETON_SSR_COUNT;
+  return (
+    <>
+      <div className="gv-home-default-fallback">
+        <HomeMainBody
+          view={initialView}
+          queryDirty={false}
+          catalogueFailed={false}
+          catalogueReady
+          genreSort={false}
+          onSortChange={() => {}}
+          wallGames={initialView.wall?.games ?? []}
+          wallSections={initialView.wall?.sections}
+          hybridSearchLoading={false}
+          hybridSearchShowSkeletons={false}
+          hybridSearchSkeletonCount={8}
+        />
+      </div>
+      <div className="gv-url-search-fallback">
+        <HomeMainBody
+          view={urlSearchPending}
+          queryDirty
+          catalogueFailed={false}
+          catalogueReady={false}
+          genreSort={false}
+          onSortChange={() => {}}
+          wallGames={[]}
+          wallSections={undefined}
+          hybridSearchLoading
+          hybridSearchShowSkeletons
+          hybridSearchSkeletonCount={urlSearchSkeletonCount}
+          hybridSearchExpectedCount={urlSearchSkeletonCount}
+          searchPending
+        />
+      </div>
+    </>
   );
 }
 
@@ -244,6 +328,23 @@ export default function HomeScreen({
 }) {
   const [draftSearch, setDraftSearch] = useState(initialView.query.search);
   const [prepareSearch, setPrepareSearch] = useState(false);
+  // "/" is static, so the server-passed prop is a build-time value; ask the
+  // server at runtime whether live IGDB search is configured.
+  const [liveIgdbEnabled, setLiveIgdbEnabled] = useState(igdbLiveEnabled);
+  useEffect(() => {
+    // Production builds with IGDB credentials already know it is enabled: no extra request.
+    if (igdbLiveEnabled) return;
+    let cancelled = false;
+    fetch("/api/igdb/live-enabled")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { enabled?: boolean } | null) => {
+        if (!cancelled && data?.enabled) setLiveIgdbEnabled(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [igdbLiveEnabled]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -260,29 +361,13 @@ export default function HomeScreen({
         onSearchPrepare={() => setPrepareSearch(true)}
       />
 
-      <Suspense
-        fallback={
-          <HomeMainBody
-            view={initialView}
-            queryDirty={false}
-            catalogueFailed={false}
-            catalogueReady
-            genreSort={false}
-            onSortChange={() => {}}
-            wallGames={initialView.wall?.games ?? []}
-            wallSections={initialView.wall?.sections}
-            hybridSearchLoading={false}
-            hybridSearchShowSkeletons={false}
-            hybridSearchSkeletonCount={8}
-          />
-        }
-      >
+      <Suspense fallback={<HomeSuspenseFallback initialView={initialView} />}>
         <HomeMain
           initialView={initialView}
           draftSearch={draftSearch}
           setDraftSearch={setDraftSearch}
           prepareSearch={prepareSearch}
-          igdbLiveEnabled={igdbLiveEnabled}
+          igdbLiveEnabled={liveIgdbEnabled}
         />
       </Suspense>
 

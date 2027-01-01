@@ -230,6 +230,7 @@ function MixRow({
   return (
     <Link
       href={href}
+      prefetch={false}
       aria-label={summary}
       className="block min-h-11 rounded-lg py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
@@ -350,6 +351,7 @@ function RecentRow({ item }: { item: RecentVaultUpdate }) {
   return (
     <Link
       href={item.href}
+      prefetch={false}
       className="flex min-h-11 items-center rounded-lg py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {body}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useTransition } from "react";
 import Navbar from "@/components/Navbar";
 
 export default function GameDetailError({
@@ -11,9 +12,21 @@ export default function GameDetailError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
   useEffect(() => {
     console.error(error);
   }, [error]);
+
+  const handleTryAgain = () => {
+    // Re-request the current route from the server and reset this boundary in
+    // the same transition, so the game renders once IGDB is reachable again.
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -50,11 +63,18 @@ export default function GameDetailError({
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <button
               type="button"
-              onClick={reset}
-              className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              onClick={handleTryAgain}
+              disabled={isPending}
+              className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-70"
             >
               Try again
             </button>
+            <Link
+              href="/?search="
+              className="rounded-lg bg-card px-5 py-3 text-sm font-semibold text-foreground ring-1 ring-black/10 transition hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:ring-white/10"
+            >
+              Search games
+            </Link>
             <Link
               href="/vault"
               className="rounded-lg bg-card px-5 py-3 text-sm font-semibold text-foreground ring-1 ring-black/10 transition hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:ring-white/10"

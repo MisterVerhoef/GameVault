@@ -54,6 +54,22 @@ const liveGameCache = new TtlCache<Game | null>({
   missTtlMs: 60_000,
   maxEntries: 2048,
 });
+const lookupFailureCache = new TtlCache<true>({
+  hitTtlMs: 30_000,
+  missTtlMs: 30_000,
+  maxEntries: 512,
+});
+/**
+ * Confirmed "IGDB answered OK with zero results" misses for the /game/[id]
+ * lookup. Kept separate from {@link liveGameCache} because that cache also
+ * holds nulls written by transient failures, which must never become a
+ * definitive not-found (ISR would cache the 404 for a day).
+ */
+const lookupNotFoundCache = new TtlCache<true>({
+  hitTtlMs: 60_000,
+  missTtlMs: 60_000,
+  maxEntries: 512,
+});
 const LIVE_GAME_CACHE_SECONDS = 86_400;
 
 const IGDB_BATCH_LIMIT = 500;
@@ -391,7 +407,10 @@ async function fetchIgdbGameByIdServerCached(id: string): Promise<Game | null> {
     value = await fetchIgdbGameByIdUncached(id);
   }
 
-  liveGameCache.set(id, value, value !== null);
+  // Only memoize confirmed hits: a null here can be a transient failure
+  // swallowed by fetchIgdbGameByIdUncached, and caching it would poison
+  // fetchIgdbGameLookup into reporting "not-found" for a failing IGDB.
+  if (value !== null) liveGameCache.set(id, value, true);
   return value;
 }
 
@@ -403,6 +422,89 @@ export async function fetchIgdbGameById(id: string): Promise<Game | null> {
   }
 
   return fetchIgdbGameByIdServerCached(id);
+}
+
+/**
+ * Like {@link fetchIgdbGameRecord}, but transient failures (missing token,
+ * non-OK HTTP such as 429/5xx, thrown fetch errors) throw instead of returning
+ * null, so they are never cached as a definitive "no such game".
+ */
+async function fetchIgdbGameRecordStrict(id: string, body: string): Promise<unknown | null> {
+  const response = await igdbPost("games", body);
+  if (!response) {
+    throw new Error(`[igdb] game ${id} lookup failed: no auth token`);
+  }
+  if (!response.ok) {
+    throw new Error(`[igdb] game ${id} lookup HTTP ${response.status}`);
+  }
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  return rows[0];
+}
+
+/**
+ * Runs inside unstable_cache: only definitive outcomes (game found, or IGDB
+ * answered 200 with empty rows) may return; transient failures throw so the
+ * cache stores nothing. Missing credentials return "not-found" to keep
+ * local/CI behaviour without keys unchanged.
+ */
+async function fetchIgdbGameLookupUncached(id: string): Promise<Game | "not-found"> {
+  if (!credentials()) return "not-found";
+
+  let record = await fetchIgdbGameRecordStrict(id, buildIgdbLiveGameByIdQuery(id));
+  if (!record) {
+    record = await fetchIgdbGameRecordStrict(id, buildIgdbLiveGameCoreByIdQuery(id));
+  }
+  if (!record || typeof record !== "object") return "not-found";
+  await attachTimeToBeatToRecord(record as Record<string, unknown>, id);
+  const game = mapIgdbApiRecord(record);
+  if (!game) {
+    // IGDB answered 200 with a row we cannot map: not a confirmed
+    // "zero results", so treat it as a failure instead of a 404.
+    throw new Error(`[igdb] game ${id} lookup returned an unmappable record`);
+  }
+  return game;
+}
+
+/**
+ * Live lookup for /game/[id]: resolves to a game or "not-found"; throws on
+ * transient IGDB failures so callers never mistake them for a 404. Failures
+ * are memoized for 30s per id so repeated hits do not hammer IGDB.
+ */
+export async function fetchIgdbGameLookup(id: string): Promise<Game | "not-found"> {
+  if (!/^\d+$/.test(id)) return "not-found";
+
+  if (igdbMockEnabled()) {
+    return mockIgdbGame(id) ?? "not-found";
+  }
+
+  // Only a confirmed hit may short-circuit here. A null in the shared
+  // liveGameCache can originate from a transient failure (written by
+  // fetchIgdbGameByIdServerCached) and must never be read as "not-found",
+  // or ISR would cache a 404 for a day while IGDB is still failing.
+  const cachedHit = liveGameCache.get(id);
+  if (cachedHit) return cachedHit;
+  if (lookupNotFoundCache.get(id) !== undefined) return "not-found";
+  if (lookupFailureCache.get(id) !== undefined) {
+    throw new Error(`[igdb] game ${id} lookup skipped: recent failure`);
+  }
+
+  try {
+    const value = await unstable_cache(
+      () => fetchIgdbGameLookupUncached(id),
+      ["igdb-game-lookup", id],
+      { revalidate: LIVE_GAME_CACHE_SECONDS, tags: [`igdb-game-${id}`] },
+    )();
+    if (value === "not-found") {
+      lookupNotFoundCache.set(id, true, true);
+    } else {
+      liveGameCache.set(id, value, true);
+    }
+    return value;
+  } catch (error) {
+    lookupFailureCache.set(id, true, true);
+    throw error;
+  }
 }
 
 const PUBLISHER_GAMES_CACHE_SECONDS = LIVE_GAME_CACHE_SECONDS;
@@ -490,4 +592,12 @@ export function __testBasicGameCache(): TtlCache<IgdbBasicGame | null> {
 
 export function __testLiveGameCache(): TtlCache<Game | null> {
   return liveGameCache;
+}
+
+export function __testLookupFailureCache(): TtlCache<true> {
+  return lookupFailureCache;
+}
+
+export function __testLookupNotFoundCache(): TtlCache<true> {
+  return lookupNotFoundCache;
 }
