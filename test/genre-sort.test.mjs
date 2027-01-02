@@ -13,9 +13,13 @@ const {
   platformFilterHref,
   releaseOnForGame,
 } = loadTsModule("src/data/browse.ts");
-const { createBrowseCatalogue, buildLibraryView, readHomeQuery } = loadTsModule(
-  "src/data/library-view.ts",
-);
+const {
+  createBrowseCatalogue,
+  buildLibraryView,
+  readHomeQuery,
+  registerCloudStreamingCatalogue,
+  registerPlayAnywhereCatalogue,
+} = loadTsModule("src/data/library-view.ts");
 const { sortSearchResults } = loadTsModule("src/data/search-rank.ts");
 const { groupSearchMatches } = loadTsModule("src/data/search-grouping.ts");
 const { matchesSearchTerms } = loadTsModule("src/data/search-terms.ts");
@@ -23,6 +27,15 @@ const { expandBrowseCover } = loadTsModule("src/data/browse-cover.ts");
 const { isIsoDay } = loadTsModule("src/data/release-calendar.ts");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// library-view no longer bundles the badge catalogues; register the same public
+// JSON files the browser fetches so cards keep their cloud/Play Anywhere badges.
+registerCloudStreamingCatalogue(
+  JSON.parse(readFileSync(path.join(root, "public/catalog/cloud-streaming.json"), "utf8")),
+);
+registerPlayAnywhereCatalogue(
+  JSON.parse(readFileSync(path.join(root, "public/catalog/play-anywhere.json"), "utf8")),
+);
 
 function game(overrides) {
   return {

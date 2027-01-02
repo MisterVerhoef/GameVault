@@ -12,10 +12,13 @@ import {
   type GenreSort,
 } from "./browse";
 import type { CatalogueCard } from "./catalogue-card";
-import cloudStreamingCatalogue from "../../public/catalog/cloud-streaming.json";
-import playAnywhereCatalogue from "../../public/catalog/play-anywhere.json";
-import { cloudServiceNames, cloudServicesForGame, indexCloudStreaming } from "./cloud-streaming";
-import { catalogueJsonModule, indexPlayAnywhere } from "./play-anywhere";
+import {
+  cloudServiceNames,
+  cloudServicesForGame,
+  indexCloudStreaming,
+  type CloudStreamingIndex,
+} from "./cloud-streaming";
+import { catalogueJsonModule, indexPlayAnywhere, type PlayAnywhereIndex } from "./play-anywhere";
 import {
   gameHasXboxSeries,
   xboxCloudGamingAvailability,
@@ -32,13 +35,29 @@ import { sortAndFilterSearchResults } from "./search-rank";
 import { matchesSearchTerms } from "./search-terms";
 
 const PLATFORMS: readonly Platform[] = ["PC", "PS5", "Xbox", "Switch", "Other"];
-const cloudStreamingIndex = indexCloudStreaming(catalogueJsonModule(cloudStreamingCatalogue));
-const playAnywhereIndex = indexPlayAnywhere(
-  catalogueJsonModule(playAnywhereCatalogue)
-    ?? catalogueJsonModule({ default: playAnywhereCatalogue }),
-);
 
-function xboxSeriesFeatureBadges(game: BrowseGame): ("play-anywhere" | "cloud-gaming")[] | undefined {
+// Badge catalogues are registered at runtime instead of being bundled: the server
+// registers them from disk (browse-server.ts), the browser fetches the same public
+// files on demand (load-browse-catalogue.ts). Cards built before registration simply
+// carry no cloud or Play Anywhere badges.
+let cloudStreamingIndex: CloudStreamingIndex = indexCloudStreaming(undefined);
+let playAnywhereIndex: PlayAnywhereIndex = indexPlayAnywhere(undefined);
+
+/** Register raw public/catalog/cloud-streaming.json data for card badges. */
+export function registerCloudStreamingCatalogue(raw: unknown) {
+  cloudStreamingIndex = indexCloudStreaming(catalogueJsonModule(raw));
+}
+
+/** Register raw public/catalog/play-anywhere.json data for card badges. */
+export function registerPlayAnywhereCatalogue(raw: unknown) {
+  playAnywhereIndex = indexPlayAnywhere(
+    catalogueJsonModule(raw) ?? catalogueJsonModule({ default: raw }),
+  );
+}
+
+function xboxSeriesFeatureBadges(
+  game: BrowseGame,
+): ("play-anywhere" | "cloud-gaming")[] | undefined {
   if (!gameHasXboxSeries(game.platformVariants)) return undefined;
   const badges: ("play-anywhere" | "cloud-gaming")[] = [];
   if (xboxPlayAnywhereAvailability(playAnywhereIndex, game.id) === "supported") {
@@ -229,7 +248,7 @@ export function createBrowseCatalogue(
           },
         ]),
       )
-  : null;
+    : null;
 
   return {
     games,

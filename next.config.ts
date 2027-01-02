@@ -65,6 +65,29 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Public logo/icon assets are not content-hashed: cache for a day, revalidate for a week.
+  async headers() {
+    return [
+      {
+        source: "/platforms/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/studios/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

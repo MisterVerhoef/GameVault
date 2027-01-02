@@ -575,7 +575,7 @@ export default function ReleaseCalendarScreen() {
     scope: params.get("scope"),
   });
   const cursor = query.date ?? (today || null);
-  const { catalogue, failed: catalogueFailed } = useBrowseCatalogue(false);
+  const { catalogue, failed: catalogueFailed } = useBrowseCatalogue(false, true, false);
   const { records, failed: datesFailed } = useReleaseDates();
   const { entries, ready } = useLibrary();
   const wishlistIds = useMemo(() => {

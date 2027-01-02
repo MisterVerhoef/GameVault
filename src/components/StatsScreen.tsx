@@ -410,7 +410,7 @@ function EmptyVault() {
 
 export default function StatsScreen() {
   const { entries, ready } = useLibrary();
-  const { catalogue, failed } = useBrowseCatalogue(false);
+  const { catalogue, failed } = useBrowseCatalogue(false, true, false);
   const entryCount = Object.keys(entries).length;
   const stats = useMemo(() => {
     if (!ready) return null;
