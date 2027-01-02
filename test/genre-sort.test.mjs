@@ -493,9 +493,7 @@ test("genre results sort the full set before pagination and leave other shelves 
   );
   assert.deepEqual(
     search.wall.games.map((entry) => entry.id),
-    groupSearchMatches(sortSearchResults("game", searchHits), catalogue.games).map(
-      (entry) => entry.id,
-    ),
+    groupSearchMatches(sortSearchResults("game", searchHits), catalogue.games).map((entry) => entry.id),
   );
 
   const exclusives = buildLibraryView(

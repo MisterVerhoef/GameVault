@@ -23,7 +23,21 @@ function catalogueWith(games) {
   return createBrowseCatalogue({ schemaVersion: 1, games }, null);
 }
 
-test("cards carry no cloud or Play Anywhere badges before badge catalogues are registered", () => {
+test("cards carry no cloud or Play Anywhere badges when the badge catalogues are empty", () => {
+  // Register empty catalogues so this test does not depend on execution order.
+  registerCloudStreamingCatalogue({
+    schemaVersion: 1,
+    region: "NL",
+    generatedAt: "2026-01-01T00:00:00.000Z",
+    games: {},
+  });
+  registerPlayAnywhereCatalogue({
+    schemaVersion: 1,
+    region: "NL",
+    generatedAt: "2026-01-01T00:00:00.000Z",
+    games: {},
+  });
+
   const catalogue = catalogueWith([
     record({ id: "badge-game", platformVariants: ["Xbox Series"] }),
   ]);
