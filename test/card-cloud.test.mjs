@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadTsModule } from "../scripts/load-ts-module.mjs";
+import "./badge-catalogue.test.mjs";
 
 const { showGenericCloudBadge, cardCloudServiceNames } = loadTsModule("src/data/card-cloud.ts");
 const { hasKnownXboxSeriesFeature } = loadTsModule("src/data/xbox-series-features.ts");

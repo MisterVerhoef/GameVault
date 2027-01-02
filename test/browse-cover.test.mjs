@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadTsModule } from "../scripts/load-ts-module.mjs";
+import "./screenshot-srcset.test.mjs";
 
 const { compactBrowseCover, expandBrowseCover } = loadTsModule("src/data/browse-cover.ts");
 const { createBrowseCatalogue } = loadTsModule("src/data/library-view.ts");
