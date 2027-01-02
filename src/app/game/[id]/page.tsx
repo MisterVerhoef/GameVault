@@ -23,6 +23,7 @@ import { collectionHref, franchiseHref } from "@/data/series";
 import Image from "next/image";
 import { ExternalLinkBadge } from "@/components/ExternalLinkBadge";
 import GameDescription from "@/components/GameDescription";
+import ScreenshotImage from "@/components/ScreenshotImage";
 import LibraryControls from "@/components/LibraryControls";
 import ListControls from "@/components/ListControls";
 import Navbar from "@/components/Navbar";
@@ -628,14 +629,11 @@ export default async function GameDetailPage({ params }: GameDetailPageProps) {
                   className="group relative aspect-video overflow-hidden rounded-lg bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label={`Open full-size ${game.title} screenshot`}
                 >
-                  <Image
+                  <ScreenshotImage
                     src={screenshot.url}
                     alt={`${game.title} screenshot`}
-                    fill
                     className="object-cover transition duration-300 group-hover:scale-105"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    unoptimized
-                    loading="lazy"
                   />
                 </a>
               ))}
